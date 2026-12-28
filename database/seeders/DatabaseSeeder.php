@@ -15,25 +15,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Super Admin',
-            'email' => 'superadmin@nodastock.com',
-            'password' => bcrypt('superadmin123'),
-            'role' => 'superadmin',
-        ]);
-        User::factory()->create([
-            'name' => 'Admin',
-            'email' => 'admin@nodastock.com',
-            'password' => bcrypt('admin123'),
-            'role' => 'admin',
-        ]);
-        User::factory()->create([
-            'name' => 'Staff',
-            'email' => 'staff@nodastock.com',
-            'password' => bcrypt('staff123'),
-            'role' => 'staff',
+        $this->call([
+            UserSeeder::class,
+            KategoriSeeder::class,
         ]);
     }
 }
