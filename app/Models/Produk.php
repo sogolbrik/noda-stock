@@ -10,5 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Guarded(['id'])]
 class Produk extends Model
 {
-    //
+    public function kategori() {
+        return $this->belongsTo(Kategori::class);
+    }
 }

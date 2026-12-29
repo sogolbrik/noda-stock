@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::create('riwayat_stocks', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('produk_id');
-            $table->foreignId('user_id');
-            $table->foreignId('stok_masuk_id')->nullable();
-            $table->foreignId('stok_keluar_id')->nullable();
+            $table->foreignId('produk_id')->constrained('produks')->restrictOnDelete();
+            $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
+            $table->foreignId('stok_masuk_id')->constrained('stok_masuks')->restrictOnDelete()->nullable();
+            $table->foreignId('stok_keluar_id')->constrained('stok_keluars')->restrictOnDelete()->nullable();
             $table->enum('jenis_transaksi', ['masuk', 'keluar']);
             $table->integer('jumlah');
             $table->integer('stok_sebelum');

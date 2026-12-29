@@ -10,5 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Guarded(['id'])]
 class Kategori extends Model
 {
-    //
+    public function produk(){
+        return $this->hasMany(Produk::class);
+    }
 }

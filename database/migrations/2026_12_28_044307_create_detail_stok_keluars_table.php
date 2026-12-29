@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('detail_stok_keluars', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('stok_keluar_id');
+            $table->foreignId('stok_keluar_id')->constrained('stok_keluars')->restrictOnDelete();;
             $table->foreignId('produk_id');
             $table->integer('jumlah');
             $table->text('keterangan')->nullable();
