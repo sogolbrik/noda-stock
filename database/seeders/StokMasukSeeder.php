@@ -7,6 +7,7 @@ use App\Models\StokMasuk;
 use Carbon\Carbon;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class StokMasukSeeder extends Seeder
 {
@@ -50,7 +51,7 @@ class StokMasukSeeder extends Seeder
         foreach ($transaksiList as $index => $item) {
             $id = $index + 1;
             $tanggal = $startDate->copy()->addDays($index)->toDateString();
-            $kodeTransaksi = 'SM-' . str_replace('-', '', $tanggal) . '-' . str_pad($id, 4, '0', STR_PAD_LEFT);
+            $kodeTransaksi = 'SM-' . now()->format('Ymd') . '-' . strtoupper(Str::random(8));
             $subtotal = $item['jumlah'] * $item['harga_beli'];
             $timestamp = Carbon::parse($tanggal . ' 09:00:00');
 

@@ -18,6 +18,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('supplier', SupplierController::class)->only(['index', 'store', 'update', 'destroy']);
     /* Transaksi */
     Route::resource('stok-masuk', StokMasukController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('stok-masuk/{stokMasuk}/cancel', [StokMasukController::class, 'cancel'])->name('stok-masuk.cancel');
     /* Laporan */
     /* Settings */
 });

@@ -18,6 +18,9 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users')->restrictOnDelete(); // use yang mencatat
             $table->date('tanggal');
             $table->text('keterangan')->nullable();
+            $table->enum('status', ['aktif', 'dibatalkan'])->default('aktif');
+            $table->timestamp('cancelled_at')->nullable();
+            $table->foreignId('dibatalkan_oleh')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestamps();
         });
     }

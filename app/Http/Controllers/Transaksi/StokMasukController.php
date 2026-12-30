@@ -9,119 +9,83 @@ use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class StokMasukController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        $stokMasuk = StokMasuk::with([
-            'supplier:id,nama',
-            'user:id,name',
-        ])
+        $request->validate([
+            'search' => 'nullable|string|max:255',
+            'tanggal_awal' => 'nullable|date',
+            'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal',
+        ]);
+
+        $stokMasuk = StokMasuk::with(['supplier:id,nama', 'user:id,name', 'pembatal:id,name'])
             ->withCount('details')
             ->withSum('details', 'subtotal')
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('kode_transaksi', 'like', "%{$search}%")
-                        ->orWhereHas('supplier', function ($supplier) use ($search) {
-                            $supplier->where('nama', 'like', "%{$search}%");
-                        });
+                        ->orWhereHas('supplier', fn($supplier) => $supplier->where('nama', 'like', "%{$search}%"));
                 });
             })
-            ->when($request->tanggal_awal, function ($query, $tanggal) {
-                $query->whereDate('tanggal', '>=', $tanggal);
-            })
-            ->when($request->tanggal_akhir, function ($query, $tanggal) {
-                $query->whereDate('tanggal', '<=', $tanggal);
-            })->latest()->paginate(10)->withQueryString();
+            ->when($request->tanggal_awal, fn($query, $tanggal) => $query->whereDate('tanggal', '>=', $tanggal))
+            ->when($request->tanggal_akhir, fn($query, $tanggal) => $query->whereDate('tanggal', '<=', $tanggal))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('stok-masuk/index', [
             'stokMasuk' => $stokMasuk,
-            'filters' => $request->only(
-                'search',
-                'tanggal_awal',
-                'tanggal_akhir'
-            ),
+            'filters' => $request->only(['search', 'tanggal_awal', 'tanggal_akhir']),
             'total_transaksi' => StokMasuk::count(),
-            'transaksi_bulan_ini' => StokMasuk::whereBetween(
-                'tanggal',
-                [
-                    now()->startOfMonth()->toDateString(),
-                    now()->endOfMonth()->toDateString(),
-                ]
-            )->count(),
+            'transaksi_bulan_ini' => StokMasuk::where('status', StokMasuk::STATUS_AKTIF)
+                ->whereBetween('tanggal', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                ->count(),
+            'total_dibatalkan' => StokMasuk::where('status', StokMasuk::STATUS_DIBATALKAN)->count(),
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return Inertia::render('stok-masuk/create', [
-            'suppliers' => Supplier::orderBy('nama')->get([
-                'id',
-                'nama',
-                'perusahaan',
-            ]),
-            'produk' => Produk::where('is_active', true)->orderBy('nama')
-                ->get([
-                    'id',
-                    'kode_produk',
-                    'nama',
-                    'satuan',
-                    'stok',
-                    'harga_beli',
-                ]),
+            'suppliers' => Supplier::orderBy('nama')->get(['id', 'nama', 'perusahaan']),
+            'produk' => Produk::where('is_active', true)->orderBy('nama')->get(['id', 'kode_produk', 'nama', 'satuan', 'stok', 'harga_beli']),
             'tanggal' => now()->toDateString(),
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
             'tanggal' => 'required|date',
             'keterangan' => 'nullable|string',
-
             'details' => 'required|array|min:1',
-            'details.*.produk_id' => [
-                'required',
-                'integer',
-                'distinct',
-                'exists:produks,id,is_active,1',
-            ],
+            'details.*.produk_id' => ['required', 'integer', 'distinct', 'exists:produks,id,is_active,1'],
             'details.*.jumlah' => 'required|integer|min:1',
             'details.*.harga_beli' => 'required|numeric|min:0',
         ]);
 
         $stokMasuk = DB::transaction(function () use ($validated, $request) {
+            $kodeTransaksi = 'SM-' . now()->format('Ymd') . '-' . strtoupper(Str::random(8));
+
             $stokMasuk = StokMasuk::create([
-                'kode_transaksi' => 'SM-' . now()->format('Ymd') . '-' . strtoupper((string) Str::uuid()),
+                'kode_transaksi' => $kodeTransaksi,
                 'supplier_id' => $validated['supplier_id'],
                 'user_id' => $request->user()->id,
                 'tanggal' => $validated['tanggal'],
                 'keterangan' => $validated['keterangan'] ?? null,
+                'status' => StokMasuk::STATUS_AKTIF,
             ]);
 
-            // Urutkan ID untuk mengurangi risiko deadlock
-            // ketika beberapa transaksi berjalan bersamaan.
-            $details = collect($validated['details'])->sortBy('produk_id');
+            $details = collect($validated['details'])->sortBy(fn($detail) => (int) $detail['produk_id']);
 
             foreach ($details as $detail) {
                 $produk = Produk::where('is_active', true)->lockForUpdate()->findOrFail($detail['produk_id']);
-
-                $subtotal = round(
-                    (int) $detail['jumlah'] * (float) $detail['harga_beli'],
-                    2
-                );
+                $subtotal = round((int) $detail['jumlah'] * (float) $detail['harga_beli'], 2);
 
                 $stokMasuk->details()->create([
                     'produk_id' => $produk->id,
@@ -133,21 +97,30 @@ class StokMasukController extends Controller
                 $produk->increment('stok', $detail['jumlah']);
             }
 
+            $stokMasuk->load(['supplier', 'details.produk']);
+
+            $stokMasuk->audits()->create([
+                'user_id' => $request->user()->id,
+                'action' => 'created',
+                'reason' => null,
+                'old_data' => null,
+                'new_data' => $this->transactionSnapshot($stokMasuk),
+            ]);
+
             return $stokMasuk;
         }, 3);
 
         return redirect()->route('stok-masuk.show', $stokMasuk->id)->with('success', 'Stok masuk berhasil dicatat.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(StokMasuk $stokMasuk)
     {
         $stokMasuk->load([
             'supplier',
             'user',
+            'pembatal:id,name',
             'details.produk',
+            'audits' => fn($query) => $query->with('user:id,name')->latest(),
         ]);
 
         return Inertia::render('stok-masuk/show', [
@@ -156,27 +129,90 @@ class StokMasukController extends Controller
         ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function cancel(Request $request, StokMasuk $stokMasuk)
     {
-        //
+        $validated = $request->validate([
+            'reason' => 'required|string|min:5|max:1000',
+        ], [
+            'reason.required' => 'Alasan pembatalan wajib diisi.',
+            'reason.min' => 'Alasan pembatalan minimal 5 karakter.',
+            'reason.max' => 'Alasan pembatalan maksimal 1000 karakter.',
+        ]);
+
+        DB::transaction(function () use ($stokMasuk, $validated, $request) {
+            $transaksi = StokMasuk::whereKey($stokMasuk->id)->lockForUpdate()->firstOrFail();
+
+            if ($transaksi->status !== StokMasuk::STATUS_AKTIF) {
+                throw ValidationException::withMessages(['reason' => 'Transaksi ini sudah dibatalkan sebelumnya.']);
+            }
+
+            $transaksi->load(['supplier', 'details.produk']);
+            $oldData = $this->transactionSnapshot($transaksi);
+            $details = $transaksi->details;
+            $produkIds = $details->pluck('produk_id')->unique()->sort()->values();
+
+            // Produk nonaktif tetap harus diproses ketika transaksi dibatalkan.
+            $produks = Produk::whereIn('id', $produkIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            // Validasi semua stok terlebih dahulu sebelum ada pengurangan.
+            foreach ($details as $detail) {
+                $produk = $produks->get($detail->produk_id);
+
+                if (!$produk) {
+                    throw ValidationException::withMessages(['reason' => "Produk pada transaksi tidak ditemukan (ID: {$detail->produk_id})."]);
+                }
+
+                if ($produk->stok < $detail->jumlah) {
+                    throw ValidationException::withMessages([
+                        'reason' => "Pembatalan tidak dapat dilakukan. Stok {$produk->nama} saat ini {$produk->stok}, sedangkan jumlah yang harus dikurangi {$detail->jumlah}.",
+                    ]);
+                }
+            }
+
+            foreach ($details as $detail) {
+                $produks->get($detail->produk_id)->decrement('stok', $detail->jumlah);
+            }
+
+            $transaksi->update([
+                'status' => StokMasuk::STATUS_DIBATALKAN,
+                'cancelled_at' => now(),
+                'dibatalkan_oleh' => $request->user()->id,
+            ]);
+
+            $transaksi->refresh()->load(['supplier', 'details.produk']);
+
+            $transaksi->audits()->create([
+                'user_id' => $request->user()->id,
+                'action' => 'cancelled',
+                'reason' => $validated['reason'],
+                'old_data' => $oldData,
+                'new_data' => $this->transactionSnapshot($transaksi),
+            ]);
+        }, 3);
+
+        return redirect()->route('stok-masuk.show', $stokMasuk->id)->with('success', 'Transaksi stok masuk berhasil dibatalkan.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    private function transactionSnapshot(StokMasuk $stokMasuk): array
     {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return [
+            'id' => $stokMasuk->id,
+            'kode_transaksi' => $stokMasuk->kode_transaksi,
+            'supplier' => ['id' => $stokMasuk->supplier?->id, 'nama' => $stokMasuk->supplier?->nama],
+            'user_id' => $stokMasuk->user_id,
+            'tanggal' => $stokMasuk->tanggal?->format('Y-m-d'),
+            'keterangan' => $stokMasuk->keterangan,
+            'status' => $stokMasuk->status,
+            'cancelled_at' => $stokMasuk->cancelled_at?->toISOString(),
+            'dibatalkan_oleh' => $stokMasuk->dibatalkan_oleh,
+            'details' => $stokMasuk->details->map(fn($detail) => [
+                'id' => $detail->id,
+                'produk_id' => $detail->produk_id,
+                'produk' => ['kode_produk' => $detail->produk?->kode_produk, 'nama' => $detail->produk?->nama],
+                'jumlah' => $detail->jumlah,
+                'harga_beli' => $detail->harga_beli,
+                'subtotal' => $detail->subtotal,
+            ])->values()->all(),
+        ];
     }
 }
