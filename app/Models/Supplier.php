@@ -10,5 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Guarded(['id'])]
 class Supplier extends Model
 {
-    //
+    public function stokMasuk()
+    {
+        return $this->hasMany(StokMasuk::class);
+    }
 }

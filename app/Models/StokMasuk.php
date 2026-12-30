@@ -10,5 +10,22 @@ use Illuminate\Database\Eloquent\Model;
 #[Guarded(['id'])]
 class StokMasuk extends Model
 {
-    //
+    protected $casts = [
+        'tanggal' => 'date:Y-m-d'
+    ];
+
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function details()
+    {
+        return $this->hasMany(DetailStokMasuk::class);
+    }
 }
