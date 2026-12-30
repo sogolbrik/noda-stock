@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('stok_keluars', function (Blueprint $table) {
             $table->id();
             $table->string('kode_transaksi')->unique();
-            $table->foreignId('user_id')->constrained('users')->restrictOnDelete();; // Pengguna yang mencatat
+            $table->foreignId('user_id')->constrained('users')->restrictOnDelete(); // Pengguna yang mencatat
             $table->date('tanggal');
             $table->string('tujuan')->nullable(); // Tujuan pengeluaran
             $table->text('keterangan')->nullable();

@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('detail_stok_masuks', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('stok_masuk_id')->constrained('stok_masuks')->restrictOnDelete();;
-            $table->foreignId('produk_id')->constrained('produks')->restrictOnDelete();;
+            $table->foreignId('stok_masuk_id')->constrained('stok_masuks')->restrictOnDelete();
+            $table->foreignId('produk_id')->constrained('produks')->restrictOnDelete();
             $table->integer('jumlah');
             $table->decimal('harga_beli', 15, 2);
             $table->decimal('subtotal', 15, 2);
