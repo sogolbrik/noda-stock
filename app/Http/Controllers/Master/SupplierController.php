@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -106,8 +107,18 @@ class SupplierController extends Controller
      */
     public function destroy(Supplier $supplier)
     {
-        $supplier->delete();
+        try {
+            $supplier->delete();
 
-        return redirect()->route('supplier.index')->with('success', 'Supplier berhasil dihapus.');
+            return redirect()->back()->with('success', 'Supplier berhasil dihapus.');
+        } catch (QueryException $e) {
+            if (($e->errorInfo[1] ?? null) === 1451) {
+                return redirect()->back()->with([
+                    'error' => 'Supplier tidak dapat dihapus karena masih digunakan dalam transaksi stok.',
+                ]);
+            }
+
+            throw $e;
+        }
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kategori;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -80,8 +81,18 @@ class KategoriController extends Controller
      */
     public function destroy(Kategori $kategori)
     {
-        $kategori->delete();
+        try {
+            $kategori->delete();
 
-        return redirect()->route('kategori.index')->with('success', 'Kategori berhasil dihapus.');
+            return redirect()->back()->with('success', 'Kategori berhasil dihapus.');
+        } catch (QueryException $e) {
+            if (($e->errorInfo[1] ?? null) === 1451) {
+                return redirect()->back()->with([
+                    'error' => 'Kategori tidak dapat dihapus karena masih memiliki produk.',
+                ]);
+            }
+
+            throw $e;
+        }
     }
 }

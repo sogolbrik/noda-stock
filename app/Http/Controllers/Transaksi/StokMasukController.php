@@ -68,14 +68,15 @@ class StokMasukController extends Controller
                 'nama',
                 'perusahaan',
             ]),
-            'produk' => Produk::orderBy('nama')->get([
-                'id',
-                'kode_produk',
-                'nama',
-                'satuan',
-                'stok',
-                'harga_beli',
-            ]),
+            'produk' => Produk::where('is_active', true)->orderBy('nama')
+                ->get([
+                    'id',
+                    'kode_produk',
+                    'nama',
+                    'satuan',
+                    'stok',
+                    'harga_beli',
+                ]),
             'tanggal' => now()->toDateString(),
         ]);
     }
@@ -95,7 +96,7 @@ class StokMasukController extends Controller
                 'required',
                 'integer',
                 'distinct',
-                'exists:produks,id',
+                'exists:produks,id,is_active,1',
             ],
             'details.*.jumlah' => 'required|integer|min:1',
             'details.*.harga_beli' => 'required|numeric|min:0',
@@ -115,7 +116,7 @@ class StokMasukController extends Controller
             $details = collect($validated['details'])->sortBy('produk_id');
 
             foreach ($details as $detail) {
-                $produk = Produk::lockForUpdate()->findOrFail($detail['produk_id']);
+                $produk = Produk::where('is_active', true)->lockForUpdate()->findOrFail($detail['produk_id']);
 
                 $subtotal = round(
                     (int) $detail['jumlah'] * (float) $detail['harga_beli'],

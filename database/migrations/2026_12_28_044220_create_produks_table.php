@@ -22,6 +22,7 @@ return new class extends Migration
             $table->integer('stok_minimum');
             $table->decimal('harga_beli', 15, 2);
             $table->decimal('harga_jual', 15, 2);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }

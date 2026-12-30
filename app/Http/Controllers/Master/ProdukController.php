@@ -5,14 +5,12 @@ namespace App\Http\Controllers\Master;
 use App\Http\Controllers\Controller;
 use App\Models\Kategori;
 use App\Models\Produk;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ProdukController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
         $produk = Produk::with('kategori')
@@ -24,27 +22,27 @@ class ProdukController extends Controller
             })
             ->when($request->kategori_id, function ($query, $kategoriId) {
                 $query->where('kategori_id', $kategoriId);
-            })->latest()->paginate(10)->withQueryString();
+            })
+            ->when($request->filled('is_active'), function ($query) use ($request) {
+                $query->where('is_active', $request->is_active);
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('produk/index', [
             'produk' => $produk,
             'kategori' => Kategori::orderBy('nama')->get(),
-            'filters' => $request->only('search', 'kategori_id'),
-            'stok_menipis' => Produk::whereColumn('stok', '<=', 'stok_minimum')->count(),
+            'filters' => $request->only('search', 'kategori_id', 'is_active'),
+            'stok_menipis' => Produk::where('is_active', true)->whereColumn('stok', '<=', 'stok_minimum')->count(),
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         //
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -56,6 +54,7 @@ class ProdukController extends Controller
             'stok_minimum' => 'required|integer|min:0',
             'harga_beli' => 'required|numeric|min:0',
             'harga_jual' => 'required|numeric|min:0',
+            'is_active' => 'required|boolean',
         ]);
 
         $waktu = now()->format('Ymd');
@@ -67,31 +66,21 @@ class ProdukController extends Controller
 
         $validated['kode_produk'] = 'PRD-' . $waktu . '-' . str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
 
-
         Produk::create($validated);
 
         return redirect()->route('produk.index')->with('success', 'Produk berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
         //
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(string $id)
     {
         //
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Produk $produk)
     {
         $validated = $request->validate([
@@ -103,6 +92,7 @@ class ProdukController extends Controller
             'stok_minimum' => 'required|integer|min:0',
             'harga_beli' => 'required|numeric|min:0',
             'harga_jual' => 'required|numeric|min:0',
+            'is_active' => 'required|boolean',
         ]);
 
         $produk->update($validated);
@@ -110,13 +100,20 @@ class ProdukController extends Controller
         return redirect()->route('produk.index')->with('success', 'Produk berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Produk $produk)
     {
-        $produk->delete();
+        try {
+            $produk->delete();
 
-        return redirect()->route('produk.index')->with('success', 'Produk berhasil dihapus.');
+            return redirect()->back()->with('success','Produk berhasil dihapus.');
+        } catch (QueryException $e) {
+            if (($e->errorInfo[1] ?? null) === 1451) {
+                return redirect()->back()->with([
+                    'error' => 'Produk tidak dapat dihapus karena masih digunakan dalam transaksi stok.',
+                ]);
+            }
+
+            throw $e;
+        }
     }
 }

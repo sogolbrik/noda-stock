@@ -14,6 +14,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     /* Master */
     Route::resource('kategori', KategoriController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('produk', ProdukController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::patch('produk/{produk}/toggle-status', [ProdukController::class, 'toggleStatus'])->name('produk.toggle-status');
     Route::resource('supplier', SupplierController::class)->only(['index', 'store', 'update', 'destroy']);
     /* Transaksi */
     Route::resource('stok-masuk', StokMasukController::class)->only(['index', 'create', 'store', 'show']);

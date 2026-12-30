@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import { X } from 'lucide-react';
@@ -22,6 +21,7 @@ interface Produk {
     stok_minimum: number;
     harga_beli: string;
     harga_jual: string;
+    is_active: boolean;
 }
 
 interface Props {
@@ -41,6 +41,7 @@ interface ProdukFormData {
     stok_minimum: string;
     harga_beli: string;
     harga_jual: string;
+    is_active: boolean;
 }
 
 const initialData: ProdukFormData = {
@@ -53,6 +54,7 @@ const initialData: ProdukFormData = {
     stok_minimum: '0',
     harga_beli: '0',
     harga_jual: '0',
+    is_active: true,
 };
 
 export default function ProdukForm({
@@ -62,8 +64,6 @@ export default function ProdukForm({
     kategori,
 }: Props) {
     const isEditing = !!produk;
-
-    // Mengatur animasi masuk dan keluar modal.
     const [isVisible, setIsVisible] = useState(false);
 
     const {
@@ -77,7 +77,6 @@ export default function ProdukForm({
         clearErrors,
     } = useForm<ProdukFormData>(initialData);
 
-    // Animasi modal.
     useEffect(() => {
         if (open) {
             const frame = requestAnimationFrame(() => {
@@ -90,7 +89,6 @@ export default function ProdukForm({
         setIsVisible(false);
     }, [open]);
 
-    // Mengisi form ketika modal dibuka.
     useEffect(() => {
         if (!open) return;
 
@@ -107,13 +105,13 @@ export default function ProdukForm({
                 stok_minimum: String(produk.stok_minimum),
                 harga_beli: String(produk.harga_beli),
                 harga_jual: String(produk.harga_jual),
+                is_active: produk.is_active,
             });
         } else {
             reset();
         }
     }, [open, produk]);
 
-    // Menutup modal dan mereset form.
     const handleClose = () => {
         setIsVisible(false);
         onOpenChange(false);
@@ -121,7 +119,6 @@ export default function ProdukForm({
         clearErrors();
     };
 
-    // Mengirim data form.
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
@@ -129,9 +126,7 @@ export default function ProdukForm({
 
         const options = {
             preserveScroll: true,
-            onSuccess: () => {
-                handleClose();
-            },
+            onSuccess: () => handleClose(),
         };
 
         if (isEditing && produk) {
@@ -153,8 +148,7 @@ export default function ProdukForm({
                 motion-reduce:transition-none
                 ${isVisible
                     ? 'pointer-events-auto opacity-100'
-                    : 'pointer-events-none opacity-0'
-                }
+                    : 'pointer-events-none opacity-0'}
             `}
             onMouseDown={(e) => {
                 if (open && e.target === e.currentTarget) {
@@ -174,8 +168,7 @@ export default function ProdukForm({
                     motion-reduce:transition-none
                     ${isVisible
                         ? 'translate-y-0 scale-100 opacity-100'
-                        : 'translate-y-3 scale-95 opacity-0'
-                    }
+                        : 'translate-y-3 scale-95 opacity-0'}
                 `}
             >
                 {/* Header */}
@@ -205,7 +198,6 @@ export default function ProdukForm({
                     </Button>
                 </div>
 
-                {/* Form */}
                 <form
                     onSubmit={handleSubmit}
                     className="flex min-h-0 flex-1 flex-col"
@@ -224,7 +216,6 @@ export default function ProdukForm({
                             </div>
 
                             <div className="grid gap-4 sm:grid-cols-2">
-                                {/* Kategori */}
                                 <div className="space-y-2">
                                     <label className="text-sm font-medium">
                                         Kategori
@@ -237,15 +228,10 @@ export default function ProdukForm({
                                         }
                                         className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                                     >
-                                        <option value="">
-                                            Pilih kategori
-                                        </option>
+                                        <option value="">Pilih kategori</option>
 
                                         {kategori.map((item) => (
-                                            <option
-                                                key={item.id}
-                                                value={item.id}
-                                            >
+                                            <option key={item.id} value={item.id}>
                                                 {item.nama}
                                             </option>
                                         ))}
@@ -258,7 +244,6 @@ export default function ProdukForm({
                                     )}
                                 </div>
 
-                                {/* Kode Produk */}
                                 <div className="space-y-2">
                                     <label className="text-sm font-medium">
                                         Kode Produk
@@ -284,7 +269,6 @@ export default function ProdukForm({
                                 </div>
                             </div>
 
-                            {/* Nama Produk */}
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">
                                     Nama Produk
@@ -306,7 +290,6 @@ export default function ProdukForm({
                                 )}
                             </div>
 
-                            {/* Deskripsi */}
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">
                                     Deskripsi
@@ -322,7 +305,7 @@ export default function ProdukForm({
                                     onChange={(e) =>
                                         setData('deskripsi', e.target.value)
                                     }
-                                    className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                                 />
 
                                 {errors.deskripsi && (
@@ -332,7 +315,6 @@ export default function ProdukForm({
                                 )}
                             </div>
 
-                            {/* Satuan */}
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">
                                     Satuan
@@ -353,6 +335,37 @@ export default function ProdukForm({
                                     </p>
                                 )}
                             </div>
+
+                            {/* Status Produk */}
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">
+                                    Status Produk
+                                </label>
+
+                                <select
+                                    value={data.is_active ? '1' : '0'}
+                                    onChange={(e) =>
+                                        setData(
+                                            'is_active',
+                                            e.target.value === '1'
+                                        )
+                                    }
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                >
+                                    <option value="1">Aktif</option>
+                                    <option value="0">Nonaktif</option>
+                                </select>
+
+                                <p className="text-xs text-muted-foreground">
+                                    Produk nonaktif tidak tersedia untuk transaksi baru.
+                                </p>
+
+                                {errors.is_active && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.is_active}
+                                    </p>
+                                )}
+                            </div>
                         </section>
 
                         <div className="border-t" />
@@ -370,7 +383,6 @@ export default function ProdukForm({
                             </div>
 
                             <div className="grid gap-4 sm:grid-cols-2">
-                                {/* Stok Awal */}
                                 <div className="space-y-2">
                                     <label className="text-sm font-medium">
                                         Stok Awal
@@ -398,7 +410,6 @@ export default function ProdukForm({
                                     )}
                                 </div>
 
-                                {/* Stok Minimum */}
                                 <div className="space-y-2">
                                     <label className="text-sm font-medium">
                                         Stok Minimum
@@ -415,10 +426,7 @@ export default function ProdukForm({
                                             }
                                         }}
                                         onChange={(e) =>
-                                            setData(
-                                                'stok_minimum',
-                                                e.target.value
-                                            )
+                                            setData('stok_minimum', e.target.value)
                                         }
                                     />
 
@@ -446,7 +454,6 @@ export default function ProdukForm({
                             </div>
 
                             <div className="grid gap-4 sm:grid-cols-2">
-                                {/* Harga Beli */}
                                 <div className="space-y-2">
                                     <label className="text-sm font-medium">
                                         Harga Beli (Rp)
@@ -465,10 +472,7 @@ export default function ProdukForm({
                                             }
                                         }}
                                         onChange={(e) =>
-                                            setData(
-                                                'harga_beli',
-                                                e.target.value
-                                            )
+                                            setData('harga_beli', e.target.value)
                                         }
                                     />
 
@@ -479,7 +483,6 @@ export default function ProdukForm({
                                     )}
                                 </div>
 
-                                {/* Harga Jual */}
                                 <div className="space-y-2">
                                     <label className="text-sm font-medium">
                                         Harga Jual (Rp)
@@ -498,10 +501,7 @@ export default function ProdukForm({
                                             }
                                         }}
                                         onChange={(e) =>
-                                            setData(
-                                                'harga_jual',
-                                                e.target.value
-                                            )
+                                            setData('harga_jual', e.target.value)
                                         }
                                     />
 

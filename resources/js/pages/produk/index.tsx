@@ -1,4 +1,3 @@
-
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import {
@@ -33,6 +32,7 @@ interface Produk {
     stok_minimum: number;
     harga_beli: string;
     harga_jual: string;
+    is_active: boolean;
     kategori: Kategori;
 }
 
@@ -55,6 +55,7 @@ interface Props {
     filters: {
         search?: string;
         kategori_id?: string;
+        is_active?: string;
     };
 }
 
@@ -83,6 +84,9 @@ export default function Index({
     const [search, setSearch] = useState(filters.search ?? '');
     const [kategoriId, setKategoriId] = useState(
         filters.kategori_id ?? '',
+    );
+    const [status, setStatus] = useState(
+        filters.is_active ?? '',
     );
 
     // Membuka modal tambah.
@@ -139,6 +143,7 @@ export default function Index({
             {
                 search: value || undefined,
                 kategori_id: kategoriId || undefined,
+                is_active: status || undefined,
             },
             {
                 preserveState: true,
@@ -157,6 +162,26 @@ export default function Index({
             {
                 search: search || undefined,
                 kategori_id: value || undefined,
+                is_active: status || undefined,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    };
+
+    // Filter berdasarkan status produk.
+    const handleStatus = (value: string) => {
+        setStatus(value);
+
+        router.get(
+            '/produk',
+            {
+                search: search || undefined,
+                kategori_id: kategoriId || undefined,
+                is_active: value || undefined,
             },
             {
                 preserveState: true,
@@ -223,7 +248,8 @@ export default function Index({
                         </p>
 
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Total produk dengan stok di bawah atau sama dengan batas minimum.
+                            Total produk aktif dengan stok di bawah atau sama
+                            dengan batas minimum.
                         </p>
                     </div>
                 </div>
@@ -253,6 +279,17 @@ export default function Index({
                                 {item.nama}
                             </option>
                         ))}
+                    </select>
+
+                    {/* Filter Status */}
+                    <select
+                        value={status}
+                        onChange={(e) => handleStatus(e.target.value)}
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm sm:w-40"
+                    >
+                        <option value="">Semua Status</option>
+                        <option value="1">Aktif</option>
+                        <option value="0">Nonaktif</option>
                     </select>
                 </div>
 
@@ -305,7 +342,11 @@ export default function Index({
                                     </th>
 
                                     <th className="px-5 py-3 text-center font-medium">
-                                        Status
+                                        Status Stok
+                                    </th>
+
+                                    <th className="px-5 py-3 text-center font-medium">
+                                        Status Produk
                                     </th>
 
                                     <th className="px-5 py-3 text-right font-medium">
@@ -361,6 +402,7 @@ export default function Index({
                                                     {formatRupiah(item.harga_jual)}
                                                 </td>
 
+                                                {/* Status Stok */}
                                                 <td className="px-5 py-4 text-center">
                                                     <Badge
                                                         variant="outline"
@@ -373,6 +415,21 @@ export default function Index({
                                                         {menipis
                                                             ? 'Stok Menipis'
                                                             : 'Tersedia'}
+                                                    </Badge>
+                                                </td>
+
+                                                {/* Status Produk */}
+                                                <td className="px-5 py-4 text-center">
+                                                    <Badge
+                                                        variant={
+                                                            item.is_active
+                                                                ? 'default'
+                                                                : 'secondary'
+                                                        }
+                                                    >
+                                                        {item.is_active
+                                                            ? 'Aktif'
+                                                            : 'Nonaktif'}
                                                     </Badge>
                                                 </td>
 
@@ -407,7 +464,7 @@ export default function Index({
                                 ) : (
                                     <tr>
                                         <td
-                                            colSpan={8}
+                                            colSpan={9}
                                             className="px-5 py-16 text-center"
                                         >
                                             <Package className="mx-auto mb-3 size-10 text-muted-foreground/40" />
