@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Transaksi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Produk;
+use App\Models\RiwayatStock;
 use App\Models\StokMasuk;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
@@ -93,7 +94,20 @@ class StokMasukController extends Controller
                     'subtotal' => $subtotal,
                 ]);
 
+                $stokSebelum = $produk->stok;
                 $produk->increment('stok', $detail['jumlah']);
+
+                RiwayatStock::create([
+                    'produk_id' => $produk->id,
+                    'user_id' => $request->user()->id,
+                    'stok_masuk_id' => $stokMasuk->id,
+                    'jenis_transaksi' => 'masuk',
+                    'aksi' => RiwayatStock::AKSI_DIBUAT,
+                    'jumlah' => $detail['jumlah'],
+                    'stok_sebelum' => $stokSebelum,
+                    'stok_sesudah' => $stokSebelum + $detail['jumlah'],
+                    'keterangan' => $validated['keterangan'] ?? null,
+                ]);
             }
 
             $stokMasuk->catatRiwayat($request->user()->id, 'dibuat');

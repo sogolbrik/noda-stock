@@ -20,7 +20,8 @@ class DatabaseSeeder extends Seeder
             KategoriSeeder::class,
             ProdukSeeder::class,
             SupplierSeeder::class,
-            StokMasukSeeder::class
+            StokMasukSeeder::class,
+            StokKeluarSeeder::class
         ]);
     }
 }

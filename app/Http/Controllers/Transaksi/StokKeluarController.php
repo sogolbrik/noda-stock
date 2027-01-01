@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Transaksi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Produk;
+use App\Models\RiwayatStock;
 use App\Models\StokKeluar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -106,13 +107,28 @@ class StokKeluarController extends Controller
 
             // Menyimpan detail transaksi dan mengurangi stok produk.
             foreach ($validated['details'] as $detail) {
+                $produk = $produks->get($detail['produk_id']);
+
                 $stokKeluar->details()->create([
-                    'produk_id' => $detail['produk_id'],
+                    'produk_id' => $produk->id,
                     'jumlah' => $detail['jumlah'],
                     'keterangan' => $detail['keterangan'] ?? null,
                 ]);
 
-                $produks->get($detail['produk_id'])->decrement('stok', $detail['jumlah']);
+                $stokSebelum = $produk->stok;
+                $produk->decrement('stok', $detail['jumlah']);
+
+                RiwayatStock::create([
+                    'produk_id' => $produk->id,
+                    'user_id' => $request->user()->id,
+                    'stok_keluar_id' => $stokKeluar->id,
+                    'jenis_transaksi' => 'keluar',
+                    'aksi' => RiwayatStock::AKSI_DIBUAT,
+                    'jumlah' => $detail['jumlah'],
+                    'stok_sebelum' => $stokSebelum,
+                    'stok_sesudah' => $stokSebelum - $detail['jumlah'],
+                    'keterangan' => $detail['keterangan'] ?? null,
+                ]);
             }
 
             $stokKeluar->catatRiwayat($request->user()->id, 'dibuat');

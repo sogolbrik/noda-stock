@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Transaksi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Produk;
+use App\Models\RiwayatStock;
 use App\Models\StokKeluar;
 use App\Models\StokMasuk;
 use Illuminate\Http\Request;
@@ -74,7 +75,28 @@ class PembatalanController extends Controller
             foreach ($details as $detail) {
                 $produk = $produks->get($detail->produk_id);
 
-                $kurangiStok ? $produk->decrement('stok', $detail->jumlah) : $produk->increment('stok', $detail->jumlah);
+                $stokSebelum = $produk->stok;
+
+                $kurangiStok
+                    ? $produk->decrement('stok', $detail->jumlah)
+                    : $produk->increment('stok', $detail->jumlah);
+
+                $stokSesudah = $kurangiStok
+                    ? $stokSebelum - $detail->jumlah
+                    : $stokSebelum + $detail->jumlah;
+
+                RiwayatStock::create([
+                    'produk_id' => $produk->id,
+                    'user_id' => $request->user()->id,
+                    'stok_masuk_id' => $kurangiStok ? $transaksi->id : null,
+                    'stok_keluar_id' => $kurangiStok ? null : $transaksi->id,
+                    'jenis_transaksi' => $kurangiStok ? 'keluar' : 'masuk',
+                    'aksi' => RiwayatStock::AKSI_DIBATALKAN,
+                    'jumlah' => $detail->jumlah,
+                    'stok_sebelum' => $stokSebelum,
+                    'stok_sesudah' => $stokSesudah,
+                    'keterangan' => $validated['alasan'],
+                ]);
             }
 
             $transaksi->update([

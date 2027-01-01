@@ -15,9 +15,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('produk_id')->constrained('produks')->restrictOnDelete();
             $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
-            $table->foreignId('stok_masuk_id')->constrained('stok_masuks')->restrictOnDelete()->nullable();
-            $table->foreignId('stok_keluar_id')->constrained('stok_keluars')->restrictOnDelete()->nullable();
+            $table->foreignId('stok_masuk_id')->nullable()->constrained('stok_masuks')->restrictOnDelete();
+            $table->foreignId('stok_keluar_id')->nullable()->constrained('stok_keluars')->restrictOnDelete();
             $table->enum('jenis_transaksi', ['masuk', 'keluar']);
+            $table->enum('aksi', ['dibuat', 'dibatalkan'])->default('dibuat');
             $table->integer('jumlah');
             $table->integer('stok_sebelum');
             $table->integer('stok_sesudah');

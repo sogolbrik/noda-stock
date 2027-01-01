@@ -3,10 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\DetailStokMasuk;
+use App\Models\Produk;
+use App\Models\RiwayatStock;
 use App\Models\StokMasuk;
 use Carbon\Carbon;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class StokMasukSeeder extends Seeder
@@ -44,40 +46,62 @@ class StokMasukSeeder extends Seeder
             ['supplier_id' => 6,  'produk_id' => 25, 'jumlah' => 4,  'harga_beli' => 135000.00,   'keterangan' => 'Restok kotak P3K area kerja'],
         ];
 
-        $stokMasuks = [];
-        $detailStokMasuks = [];
-        $startDate = Carbon::parse('2026-12-01');
+        DB::transaction(function () use ($transaksiList) {
+            $stokMasuks = [];
+            $detailStokMasuks = [];
+            $riwayatStocks = [];
+            $startDate = Carbon::parse('2026-12-01');
 
-        foreach ($transaksiList as $index => $item) {
-            $id = $index + 1;
-            $tanggal = $startDate->copy()->addDays($index)->toDateString();
-            $kodeTransaksi = 'SM-' . now()->format('Ymd') . '-' . strtoupper(Str::random(8));
-            $subtotal = $item['jumlah'] * $item['harga_beli'];
-            $timestamp = Carbon::parse($tanggal . ' 09:00:00');
+            foreach ($transaksiList as $index => $item) {
+                $id = $index + 1;
+                $tanggal = $startDate->copy()->addDays($index)->toDateString();
+                $kodeTransaksi = 'SM-' . now()->format('Ymd') . '-' . strtoupper(Str::random(8));
+                $subtotal = $item['jumlah'] * $item['harga_beli'];
+                $timestamp = Carbon::parse($tanggal . ' 09:00:00');
 
-            $stokMasuks[] = [
-                'id' => $id,
-                'kode_transaksi' => $kodeTransaksi,
-                'supplier_id' => $item['supplier_id'],
-                'user_id' => 1,
-                'tanggal' => $tanggal,
-                'keterangan' => $item['keterangan'],
-                'created_at' => $timestamp,
-                'updated_at' => $timestamp,
-            ];
+                $stokMasuks[] = [
+                    'id' => $id,
+                    'kode_transaksi' => $kodeTransaksi,
+                    'supplier_id' => $item['supplier_id'],
+                    'user_id' => 1,
+                    'tanggal' => $tanggal,
+                    'keterangan' => $item['keterangan'],
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
 
-            $detailStokMasuks[] = [
-                'stok_masuk_id' => $id,
-                'produk_id' => $item['produk_id'],
-                'jumlah' => $item['jumlah'],
-                'harga_beli' => $item['harga_beli'],
-                'subtotal' => $subtotal,
-                'created_at' => $timestamp,
-                'updated_at' => $timestamp,
-            ];
-        }
+                $detailStokMasuks[] = [
+                    'stok_masuk_id' => $id,
+                    'produk_id' => $item['produk_id'],
+                    'jumlah' => $item['jumlah'],
+                    'harga_beli' => $item['harga_beli'],
+                    'subtotal' => $subtotal,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
 
-        StokMasuk::insert($stokMasuks);
-        DetailStokMasuk::insert($detailStokMasuks);
+                $produk = Produk::findOrFail($item['produk_id']);
+                $stokSebelum = $produk->stok;
+                $produk->increment('stok', $item['jumlah']);
+
+                $riwayatStocks[] = [
+                    'produk_id' => $item['produk_id'],
+                    'user_id' => 1,
+                    'stok_masuk_id' => $id,
+                    'jenis_transaksi' => 'masuk',
+                    'aksi' => RiwayatStock::AKSI_DIBUAT,
+                    'jumlah' => $item['jumlah'],
+                    'stok_sebelum' => $stokSebelum,
+                    'stok_sesudah' => $stokSebelum + $item['jumlah'],
+                    'keterangan' => $item['keterangan'],
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
+            }
+
+            StokMasuk::insert($stokMasuks);
+            DetailStokMasuk::insert($detailStokMasuks);
+            RiwayatStock::insert($riwayatStocks);
+        });
     }
 }
