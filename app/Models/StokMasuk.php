@@ -6,9 +6,6 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * @property Carbon|null $tanggal
@@ -38,27 +35,27 @@ class StokMasuk extends Model
         ];
     }
 
-    public function supplier(): BelongsTo
+    public function supplier()
     {
         return $this->belongsTo(Supplier::class);
     }
 
-    public function user(): BelongsTo
+    public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    public function pembatal(): BelongsTo
+    public function pembatal()
     {
         return $this->belongsTo(User::class, 'dibatalkan_oleh');
     }
 
-    public function details(): HasMany
+    public function details()
     {
         return $this->hasMany(DetailStokMasuk::class);
     }
 
-    public function riwayat(): MorphMany
+    public function riwayat()
     {
         return $this->morphMany(TransaksiAudit::class, 'referensi', 'referensi_type', 'referensi_id');
     }

@@ -5,8 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 #[Fillable([
     'user_id',
@@ -28,12 +26,12 @@ class TransaksiAudit extends Model
         ];
     }
 
-    public function pengguna(): BelongsTo
+    public function pengguna()
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function referensi(): MorphTo
+    public function referensi()
     {
         return $this->morphTo('referensi', 'referensi_type', 'referensi_id');
     }

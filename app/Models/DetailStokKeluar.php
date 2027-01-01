@@ -10,5 +10,15 @@ use Illuminate\Database\Eloquent\Model;
 #[Guarded(['id'])]
 class DetailStokKeluar extends Model
 {
-    //
+    protected $table = 'detail_stok_keluars';
+
+    public function stokKeluar()
+    {
+        return $this->belongsTo(StokKeluar::class);
+    }
+
+    public function produk()
+    {
+        return $this->belongsTo(Produk::class);
+    }
 }

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Produk;
 use App\Models\StokMasuk;
 use App\Models\Supplier;
-use App\Models\TransaksiAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

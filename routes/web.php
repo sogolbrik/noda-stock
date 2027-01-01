@@ -3,6 +3,7 @@
 use App\Http\Controllers\Master\KategoriController;
 use App\Http\Controllers\Master\ProdukController;
 use App\Http\Controllers\Master\SupplierController;
+use App\Http\Controllers\Transaksi\StokKeluarController;
 use App\Http\Controllers\Transaksi\StokMasukController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     /* Transaksi */
     Route::resource('stok-masuk', StokMasukController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('stok-masuk/{stokMasuk}/cancel', [StokMasukController::class, 'cancel'])->name('stok-masuk.cancel');
+    Route::resource('stok-keluar', StokKeluarController::class)->only(['index', 'create', 'store', 'show']);
     /* Laporan */
     /* Settings */
 });

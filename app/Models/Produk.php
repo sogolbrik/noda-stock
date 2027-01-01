@@ -23,4 +23,9 @@ class Produk extends Model
     {
         return $this->hasMany(DetailStokMasuk::class);
     }
+
+    public function detailStokKeluars()
+    {
+        return $this->hasMany(DetailStokKeluar::class);
+    }
 }
