@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Laporan\LaporanPersediaanController;
 use App\Http\Controllers\Master\KategoriController;
 use App\Http\Controllers\Master\ProdukController;
 use App\Http\Controllers\Master\SupplierController;
@@ -12,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/login')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     /* Master */
     Route::resource('kategori', KategoriController::class)->only(['index', 'store', 'update', 'destroy']);
@@ -26,6 +28,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('stok-keluar/{stokKeluar}/cancel', [PembatalanController::class, 'stokKeluar'])->name('stok-keluar.cancel');
     Route::get('riwayat-stok', [RiwayatStockController::class, 'index'])->name('riwayat-stok.index');
     /* Laporan */
+    Route::get('laporan-persediaan', [LaporanPersediaanController::class, 'index'])->name('laporan-persediaan.index');
+    Route::get('laporan-persediaan/export', [LaporanPersediaanController::class, 'export'])->name('laporan-persediaan.export');
     /* Settings */
 });
 
