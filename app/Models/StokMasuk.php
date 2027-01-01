@@ -58,9 +58,9 @@ class StokMasuk extends Model
         return $this->hasMany(DetailStokMasuk::class);
     }
 
-    public function audits(): MorphMany
+    public function riwayat(): MorphMany
     {
-        return $this->morphMany(TransactionAudit::class, 'auditable')->latest();
+        return $this->morphMany(TransaksiAudit::class, 'referensi', 'referensi_type', 'referensi_id');
     }
 
     public function isCancelled(): bool

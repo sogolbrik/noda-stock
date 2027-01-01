@@ -11,14 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('transaction_audits', function (Blueprint $table) {
+        Schema::create('transaksi_audits', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
-            $table->morphs('auditable');
-            $table->string('action', 50);
-            $table->text('reason')->nullable();
-            $table->json('old_data')->nullable();
-            $table->json('new_data')->nullable();
+            $table->morphs('referensi');
+            $table->string('aksi', 50);
+            $table->text('alasan')->nullable();
+            $table->json('data_lama')->nullable();
+            $table->json('data_baru')->nullable();
             $table->timestamps();
         });
     }
@@ -28,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('transaction_audits');
+        Schema::dropIfExists('transaksi_audits');
     }
 };

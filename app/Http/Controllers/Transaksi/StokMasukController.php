@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Produk;
 use App\Models\StokMasuk;
 use App\Models\Supplier;
+use App\Models\TransaksiAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -99,12 +100,12 @@ class StokMasukController extends Controller
 
             $stokMasuk->load(['supplier', 'details.produk']);
 
-            $stokMasuk->audits()->create([
+            $stokMasuk->riwayat()->create([
                 'user_id' => $request->user()->id,
-                'action' => 'created',
-                'reason' => null,
-                'old_data' => null,
-                'new_data' => $this->transactionSnapshot($stokMasuk),
+                'aksi' => 'dibuat',
+                'alasan' => null,
+                'data_lama' => null,
+                'data_baru' => $this->transactionSnapshot($stokMasuk),
             ]);
 
             return $stokMasuk;
@@ -120,7 +121,7 @@ class StokMasukController extends Controller
             'user',
             'pembatal:id,name',
             'details.produk',
-            'audits' => fn($query) => $query->with('user:id,name')->latest(),
+            'riwayat' => fn($query) => $query->with('pengguna:id,name')->latest(),
         ]);
 
         return Inertia::render('stok-masuk/show', [
@@ -132,18 +133,18 @@ class StokMasukController extends Controller
     public function cancel(Request $request, StokMasuk $stokMasuk)
     {
         $validated = $request->validate([
-            'reason' => 'required|string|min:5|max:1000',
+            'alasan' => 'required|string|min:5|max:1000',
         ], [
-            'reason.required' => 'Alasan pembatalan wajib diisi.',
-            'reason.min' => 'Alasan pembatalan minimal 5 karakter.',
-            'reason.max' => 'Alasan pembatalan maksimal 1000 karakter.',
+            'alasan.required' => 'Alasan pembatalan wajib diisi.',
+            'alasan.min' => 'Alasan pembatalan minimal 5 karakter.',
+            'alasan.max' => 'Alasan pembatalan maksimal 1000 karakter.',
         ]);
 
         DB::transaction(function () use ($stokMasuk, $validated, $request) {
             $transaksi = StokMasuk::whereKey($stokMasuk->id)->lockForUpdate()->firstOrFail();
 
             if ($transaksi->status !== StokMasuk::STATUS_AKTIF) {
-                throw ValidationException::withMessages(['reason' => 'Transaksi ini sudah dibatalkan sebelumnya.']);
+                throw ValidationException::withMessages(['alasan' => 'Transaksi ini sudah dibatalkan sebelumnya.']);
             }
 
             $transaksi->load(['supplier', 'details.produk']);
@@ -159,12 +160,12 @@ class StokMasukController extends Controller
                 $produk = $produks->get($detail->produk_id);
 
                 if (!$produk) {
-                    throw ValidationException::withMessages(['reason' => "Produk pada transaksi tidak ditemukan (ID: {$detail->produk_id})."]);
+                    throw ValidationException::withMessages(['alasan' => "Produk pada transaksi tidak ditemukan (ID: {$detail->produk_id})."]);
                 }
 
                 if ($produk->stok < $detail->jumlah) {
                     throw ValidationException::withMessages([
-                        'reason' => "Pembatalan tidak dapat dilakukan. Stok {$produk->nama} saat ini {$produk->stok}, sedangkan jumlah yang harus dikurangi {$detail->jumlah}.",
+                        'alasan' => "Pembatalan tidak dapat dilakukan. Stok {$produk->nama} saat ini {$produk->stok}, sedangkan jumlah yang harus dikurangi {$detail->jumlah}.",
                     ]);
                 }
             }
@@ -181,12 +182,12 @@ class StokMasukController extends Controller
 
             $transaksi->refresh()->load(['supplier', 'details.produk']);
 
-            $transaksi->audits()->create([
+            $transaksi->riwayat()->create([
                 'user_id' => $request->user()->id,
-                'action' => 'cancelled',
-                'reason' => $validated['reason'],
-                'old_data' => $oldData,
-                'new_data' => $this->transactionSnapshot($transaksi),
+                'aksi' => 'dibatalkan',
+                'alasan' => $validated['alasan'],
+                'data_lama' => $oldData,
+                'data_baru' => $this->transactionSnapshot($transaksi),
             ]);
         }, 3);
 

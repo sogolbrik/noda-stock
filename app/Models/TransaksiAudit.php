@@ -10,29 +10,31 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 #[Fillable([
     'user_id',
-    'action',
-    'reason',
-    'old_data',
-    'new_data',
+    'referensi_type',
+    'referensi_id',
+    'aksi',
+    'alasan',
+    'data_lama',
+    'data_baru',
 ])]
 #[Guarded(['id'])]
-class TransactionAudit extends Model
+class TransaksiAudit extends Model
 {
     protected function casts(): array
     {
         return [
-            'old_data' => 'array',
-            'new_data' => 'array',
+            'data_lama' => 'array',
+            'data_baru' => 'array',
         ];
     }
 
-    public function auditable(): MorphTo
+    public function pengguna(): BelongsTo
     {
-        return $this->morphTo();
+        return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function user(): BelongsTo
+    public function referensi(): MorphTo
     {
-        return $this->belongsTo(User::class);
+        return $this->morphTo('referensi', 'referensi_type', 'referensi_id');
     }
 }
