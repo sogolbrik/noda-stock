@@ -1,24 +1,17 @@
 import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    ArrowUpFromLine,
-    CalendarDays,
-    User,
-    Package,
-} from 'lucide-react';
+import { ArrowLeft, ArrowUpFromLine, CalendarDays, User, Package, Ban, CheckCircle2 } from 'lucide-react';
+import { useState } from 'react';
 
+import InfoPembatalan from '@/components/info-pembatalan';
+import ModalPembatalan from '@/components/modal-pembatalan';
+import RiwayatAktivitas, { type Audit } from '@/components/riwayat-aktivitas';
 import { Button } from '@/components/ui/button';
 
 interface Detail {
     id: number;
     jumlah: number;
     keterangan: string | null;
-    produk: {
-        id: number;
-        kode_produk: string;
-        nama: string;
-        satuan: string;
-    };
+    produk: { id: number; kode_produk: string; nama: string; satuan: string };
 }
 
 interface StokKeluar {
@@ -27,26 +20,25 @@ interface StokKeluar {
     tanggal: string;
     tujuan: string | null;
     keterangan: string | null;
-    user: {
-        name: string;
-    };
+    status: 'aktif' | 'dibatalkan';
+    cancelled_at: string | null;
+    user: { name: string };
+    pembatal: { id: number; name: string } | null;
     details: Detail[];
+    riwayat: Audit[];
 }
 
 interface Props {
     stokKeluar: StokKeluar;
 }
 
-const formatTanggal = (value: string) =>
-    new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'long',
-    }).format(new Date(value));
+const formatTanggal = (value: string) => new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date(value));
 
 export default function Show({ stokKeluar }: Props) {
-    const totalBarang = stokKeluar.details.reduce(
-        (sum, item) => sum + item.jumlah,
-        0,
-    );
+    const [showCancelModal, setShowCancelModal] = useState(false);
+
+    const isCancelled = stokKeluar.status === 'dibatalkan';
+    const totalBarang = stokKeluar.details.reduce((sum, item) => sum + item.jumlah, 0);
 
     return (
         <>
@@ -56,82 +48,75 @@ export default function Show({ stokKeluar }: Props) {
                 {/* Header */}
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-4">
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            asChild
-                        >
-                            <Link href="/stok-keluar">
-                                <ArrowLeft className="size-4" />
-                            </Link>
+                        <Button variant="outline" size="icon" asChild>
+                            <Link href="/stok-keluar"><ArrowLeft className="size-4" /></Link>
                         </Button>
 
                         <div>
-                            <h1 className="text-2xl font-semibold tracking-tight">
-                                Detail Stok Keluar
-                            </h1>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h1 className="text-2xl font-semibold tracking-tight">Detail Stok Keluar</h1>
 
-                            <p className="mt-1 font-mono text-sm text-muted-foreground">
-                                {stokKeluar.kode_transaksi}
-                            </p>
+                                {isCancelled ? (
+                                    <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">
+                                        <Ban className="size-3" />
+                                        Dibatalkan
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                                        <CheckCircle2 className="size-3" />
+                                        Aktif
+                                    </span>
+                                )}
+                            </div>
+
+                            <p className="mt-1 font-mono text-sm text-muted-foreground">{stokKeluar.kode_transaksi}</p>
                         </div>
                     </div>
+
+                    {!isCancelled && (
+                        <Button type="button" variant="destructive" onClick={() => setShowCancelModal(true)}>
+                            <Ban className="mr-2 size-4" />
+                            Batalkan Transaksi
+                        </Button>
+                    )}
                 </div>
+
+                {/* Informasi Pembatalan */}
+                {isCancelled && (
+                    <InfoPembatalan
+                        pesan="Stok dari transaksi tersebut telah dikembalikan. Data transaksi hanya dapat dilihat sebagai riwayat."
+                        pembatal={stokKeluar.pembatal?.name}
+                        waktu={stokKeluar.cancelled_at}
+                    />
+                )}
 
                 {/* Informasi Transaksi */}
                 <div className="grid gap-4 lg:grid-cols-2">
                     <div className="rounded-xl border bg-background">
                         <div className="flex items-center gap-3 border-b px-5 py-4">
-                            <div className="rounded-lg border p-2 text-muted-foreground">
-                                <ArrowUpFromLine className="size-5" />
-                            </div>
-
-                            <h2 className="font-semibold">
-                                Informasi Transaksi
-                            </h2>
+                            <div className="rounded-lg border p-2 text-muted-foreground"><ArrowUpFromLine className="size-5" /></div>
+                            <h2 className="font-semibold">Informasi Transaksi</h2>
                         </div>
 
                         <div className="space-y-4 p-5 text-sm">
                             <div>
-                                <p className="text-muted-foreground">
-                                    Kode Transaksi
-                                </p>
-
-                                <p className="mt-1 font-mono font-medium">
-                                    {stokKeluar.kode_transaksi}
-                                </p>
+                                <p className="text-muted-foreground">Kode Transaksi</p>
+                                <p className="mt-1 font-mono font-medium">{stokKeluar.kode_transaksi}</p>
                             </div>
 
                             <div>
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                    <CalendarDays className="size-4" />
-                                    Tanggal
-                                </div>
-
-                                <p className="mt-1 font-medium">
-                                    {formatTanggal(stokKeluar.tanggal)}
-                                </p>
+                                <div className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="size-4" />Tanggal</div>
+                                <p className="mt-1 font-medium">{formatTanggal(stokKeluar.tanggal)}</p>
                             </div>
 
                             <div>
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                    <User className="size-4" />
-                                    Dicatat Oleh
-                                </div>
-
-                                <p className="mt-1 font-medium">
-                                    {stokKeluar.user?.name ?? '-'}
-                                </p>
+                                <div className="flex items-center gap-2 text-muted-foreground"><User className="size-4" />Dicatat Oleh</div>
+                                <p className="mt-1 font-medium">{stokKeluar.user?.name ?? '-'}</p>
                             </div>
 
                             <div>
-                                <p className="text-muted-foreground">
-                                    Keterangan
-                                </p>
-
-                                <p className="mt-1 whitespace-pre-wrap">
-                                    {stokKeluar.keterangan || '-'}
-                                </p>
+                                <p className="text-muted-foreground">Keterangan</p>
+                                <p className="mt-1 whitespace-pre-wrap">{stokKeluar.keterangan || '-'}</p>
                             </div>
                         </div>
                     </div>
@@ -139,44 +124,24 @@ export default function Show({ stokKeluar }: Props) {
                     {/* Informasi Tujuan */}
                     <div className="rounded-xl border bg-background">
                         <div className="flex items-center gap-3 border-b px-5 py-4">
-                            <div className="rounded-lg border p-2 text-muted-foreground">
-                                <Package className="size-5" />
-                            </div>
-
-                            <h2 className="font-semibold">
-                                Informasi Pengeluaran
-                            </h2>
+                            <div className="rounded-lg border p-2 text-muted-foreground"><Package className="size-5" /></div>
+                            <h2 className="font-semibold">Informasi Pengeluaran</h2>
                         </div>
 
                         <div className="space-y-4 p-5 text-sm">
                             <div>
-                                <p className="text-muted-foreground">
-                                    Tujuan Pengeluaran
-                                </p>
-
-                                <p className="mt-1 font-medium">
-                                    {stokKeluar.tujuan || '-'}
-                                </p>
+                                <p className="text-muted-foreground">Tujuan Pengeluaran</p>
+                                <p className="mt-1 font-medium">{stokKeluar.tujuan || '-'}</p>
                             </div>
 
                             <div>
-                                <p className="text-muted-foreground">
-                                    Jenis Produk
-                                </p>
-
-                                <p className="mt-1 font-medium">
-                                    {stokKeluar.details.length} produk
-                                </p>
+                                <p className="text-muted-foreground">Jenis Produk</p>
+                                <p className="mt-1 font-medium">{stokKeluar.details.length} produk</p>
                             </div>
 
                             <div>
-                                <p className="text-muted-foreground">
-                                    Total Barang Keluar
-                                </p>
-
-                                <p className="mt-1 text-2xl font-semibold">
-                                    {totalBarang}
-                                </p>
+                                <p className="text-muted-foreground">Total Barang Keluar</p>
+                                <p className="mt-1 text-2xl font-semibold">{totalBarang}</p>
                             </div>
                         </div>
                     </div>
@@ -185,64 +150,33 @@ export default function Show({ stokKeluar }: Props) {
                 {/* Detail Produk */}
                 <div className="overflow-hidden rounded-xl border bg-background">
                     <div className="border-b px-5 py-4">
-                        <h2 className="font-semibold">
-                            Detail Produk
-                        </h2>
-
-                        <p className="text-sm text-muted-foreground">
-                            {stokKeluar.details.length} jenis produk
-                        </p>
+                        <h2 className="font-semibold">Detail Produk</h2>
+                        <p className="text-sm text-muted-foreground">{stokKeluar.details.length} jenis produk</p>
                     </div>
 
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/40 text-muted-foreground">
                                 <tr className="border-b">
-                                    <th className="px-5 py-3 text-left font-medium">
-                                        #
-                                    </th>
-
-                                    <th className="px-5 py-3 text-left font-medium">
-                                        Produk
-                                    </th>
-
-                                    <th className="px-5 py-3 text-center font-medium">
-                                        Jumlah Keluar
-                                    </th>
-
-                                    <th className="px-5 py-3 text-left font-medium">
-                                        Keterangan
-                                    </th>
+                                    <th className="px-5 py-3 text-left font-medium">#</th>
+                                    <th className="px-5 py-3 text-left font-medium">Produk</th>
+                                    <th className="px-5 py-3 text-center font-medium">Jumlah Keluar</th>
+                                    <th className="px-5 py-3 text-left font-medium">Keterangan</th>
                                 </tr>
                             </thead>
 
                             <tbody className="divide-y">
                                 {stokKeluar.details.map((item, index) => (
                                     <tr key={item.id}>
-                                        <td className="px-5 py-4 text-muted-foreground">
-                                            {index + 1}
-                                        </td>
-
+                                        <td className="px-5 py-4 text-muted-foreground">{index + 1}</td>
                                         <td className="px-5 py-4">
-                                            <p className="font-medium">
-                                                {item.produk.nama}
-                                            </p>
-
-                                            <p className="font-mono text-xs text-muted-foreground">
-                                                {item.produk.kode_produk}
-                                            </p>
+                                            <p className="font-medium">{item.produk.nama}</p>
+                                            <p className="font-mono text-xs text-muted-foreground">{item.produk.kode_produk}</p>
                                         </td>
-
                                         <td className="px-5 py-4 text-center">
-                                            {item.jumlah}{' '}
-                                            <span className="text-muted-foreground">
-                                                {item.produk.satuan}
-                                            </span>
+                                            {item.jumlah} <span className="text-muted-foreground">{item.produk.satuan}</span>
                                         </td>
-
-                                        <td className="px-5 py-4 text-muted-foreground">
-                                            {item.keterangan || '-'}
-                                        </td>
+                                        <td className="px-5 py-4 text-muted-foreground">{item.keterangan || '-'}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -254,55 +188,51 @@ export default function Show({ stokKeluar }: Props) {
                         <div className="w-full space-y-3 sm:max-w-xs">
                             <div className="flex justify-between text-sm text-muted-foreground">
                                 <span>Jenis produk</span>
-
-                                <span>
-                                    {stokKeluar.details.length}
-                                </span>
+                                <span>{stokKeluar.details.length}</span>
                             </div>
 
                             <div className="flex justify-between text-sm text-muted-foreground">
                                 <span>Total barang</span>
-
                                 <span>{totalBarang}</span>
                             </div>
 
                             <div className="border-t" />
 
                             <div className="flex justify-between">
-                                <span className="font-semibold">
-                                    Total Pengeluaran
-                                </span>
-
-                                <span className="text-xl font-semibold">
-                                    {totalBarang} unit
-                                </span>
+                                <span className="font-semibold">Total Pengeluaran</span>
+                                <span className="text-xl font-semibold">{totalBarang} unit</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
+                {/* Riwayat Aktivitas */}
+                <RiwayatAktivitas riwayat={stokKeluar.riwayat} />
+
                 {/* Footer */}
                 <div className="flex justify-end">
                     <Button variant="outline" asChild>
-                        <Link href="/stok-keluar">
-                            Kembali
-                        </Link>
+                        <Link href="/stok-keluar">Kembali</Link>
                     </Button>
                 </div>
             </div>
+
+            {/* Modal Pembatalan */}
+            <ModalPembatalan
+                open={showCancelModal}
+                onClose={() => setShowCancelModal(false)}
+                kodeTransaksi={stokKeluar.kode_transaksi}
+                url={`/stok-keluar/${stokKeluar.id}/cancel`}
+                judul="Batalkan Stok Keluar"
+                deskripsi="Pembatalan akan mengembalikan stok produk sesuai jumlah pada transaksi ini. Tindakan ini tidak dapat dibatalkan kembali."
+            />
         </>
     );
 }
 
 Show.layout = {
     breadcrumbs: [
-        {
-            title: 'Stok Keluar',
-            href: '/stok-keluar',
-        },
-        {
-            title: 'Detail Stok Keluar',
-            href: '#',
-        },
+        { title: 'Stok Keluar', href: '/stok-keluar' },
+        { title: 'Detail Stok Keluar', href: '#' },
     ],
 };

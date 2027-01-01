@@ -9,7 +9,6 @@ use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class StokMasukController extends Controller
@@ -97,15 +96,7 @@ class StokMasukController extends Controller
                 $produk->increment('stok', $detail['jumlah']);
             }
 
-            $stokMasuk->load(['supplier', 'details.produk']);
-
-            $stokMasuk->riwayat()->create([
-                'user_id' => $request->user()->id,
-                'aksi' => 'dibuat',
-                'alasan' => null,
-                'data_lama' => null,
-                'data_baru' => $this->transactionSnapshot($stokMasuk),
-            ]);
+            $stokMasuk->catatRiwayat($request->user()->id, 'dibuat');
 
             return $stokMasuk;
         }, 3);
@@ -120,99 +111,12 @@ class StokMasukController extends Controller
             'user',
             'pembatal:id,name',
             'details.produk',
-            'riwayat' => fn($query) => $query->with('pengguna:id,name')->latest(),
+            'riwayat' => fn($query) => $query->with('pengguna:id,name')->latest()->latest('id'),
         ]);
 
         return Inertia::render('stok-masuk/show', [
             'stokMasuk' => $stokMasuk,
             'total' => $stokMasuk->details->sum('subtotal'),
         ]);
-    }
-
-    public function cancel(Request $request, StokMasuk $stokMasuk)
-    {
-        $validated = $request->validate([
-            'alasan' => 'required|string|min:5|max:1000',
-        ], [
-            'alasan.required' => 'Alasan pembatalan wajib diisi.',
-            'alasan.min' => 'Alasan pembatalan minimal 5 karakter.',
-            'alasan.max' => 'Alasan pembatalan maksimal 1000 karakter.',
-        ]);
-
-        DB::transaction(function () use ($stokMasuk, $validated, $request) {
-            $transaksi = StokMasuk::whereKey($stokMasuk->id)->lockForUpdate()->firstOrFail();
-
-            if ($transaksi->status !== StokMasuk::STATUS_AKTIF) {
-                throw ValidationException::withMessages(['alasan' => 'Transaksi ini sudah dibatalkan sebelumnya.']);
-            }
-
-            $transaksi->load(['supplier', 'details.produk']);
-            $oldData = $this->transactionSnapshot($transaksi);
-            $details = $transaksi->details;
-            $produkIds = $details->pluck('produk_id')->unique()->sort()->values();
-
-            // Produk nonaktif tetap harus diproses ketika transaksi dibatalkan.
-            $produks = Produk::whereIn('id', $produkIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-
-            // Validasi semua stok terlebih dahulu sebelum ada pengurangan.
-            foreach ($details as $detail) {
-                $produk = $produks->get($detail->produk_id);
-
-                if (!$produk) {
-                    throw ValidationException::withMessages(['alasan' => "Produk pada transaksi tidak ditemukan (ID: {$detail->produk_id})."]);
-                }
-
-                if ($produk->stok < $detail->jumlah) {
-                    throw ValidationException::withMessages([
-                        'alasan' => "Pembatalan tidak dapat dilakukan. Stok {$produk->nama} saat ini {$produk->stok}, sedangkan jumlah yang harus dikurangi {$detail->jumlah}.",
-                    ]);
-                }
-            }
-
-            foreach ($details as $detail) {
-                $produks->get($detail->produk_id)->decrement('stok', $detail->jumlah);
-            }
-
-            $transaksi->update([
-                'status' => StokMasuk::STATUS_DIBATALKAN,
-                'cancelled_at' => now(),
-                'dibatalkan_oleh' => $request->user()->id,
-            ]);
-
-            $transaksi->refresh()->load(['supplier', 'details.produk']);
-
-            $transaksi->riwayat()->create([
-                'user_id' => $request->user()->id,
-                'aksi' => 'dibatalkan',
-                'alasan' => $validated['alasan'],
-                'data_lama' => $oldData,
-                'data_baru' => $this->transactionSnapshot($transaksi),
-            ]);
-        }, 3);
-
-        return redirect()->route('stok-masuk.show', $stokMasuk->id)->with('success', 'Transaksi stok masuk berhasil dibatalkan.');
-    }
-
-    private function transactionSnapshot(StokMasuk $stokMasuk): array
-    {
-        return [
-            'id' => $stokMasuk->id,
-            'kode_transaksi' => $stokMasuk->kode_transaksi,
-            'supplier' => ['id' => $stokMasuk->supplier?->id, 'nama' => $stokMasuk->supplier?->nama],
-            'user_id' => $stokMasuk->user_id,
-            'tanggal' => $stokMasuk->tanggal?->format('Y-m-d'),
-            'keterangan' => $stokMasuk->keterangan,
-            'status' => $stokMasuk->status,
-            'cancelled_at' => $stokMasuk->cancelled_at?->toISOString(),
-            'dibatalkan_oleh' => $stokMasuk->dibatalkan_oleh,
-            'details' => $stokMasuk->details->map(fn($detail) => [
-                'id' => $detail->id,
-                'produk_id' => $detail->produk_id,
-                'produk' => ['kode_produk' => $detail->produk?->kode_produk, 'nama' => $detail->produk?->nama],
-                'jumlah' => $detail->jumlah,
-                'harga_beli' => $detail->harga_beli,
-                'subtotal' => $detail->subtotal,
-            ])->values()->all(),
-        ];
     }
 }

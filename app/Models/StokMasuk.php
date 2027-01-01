@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BisaDibatalkan;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -23,9 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Guarded(['id'])]
 class StokMasuk extends Model
 {
-    public const STATUS_AKTIF = 'aktif';
-
-    public const STATUS_DIBATALKAN = 'dibatalkan';
+    use BisaDibatalkan;
 
     protected function casts(): array
     {
@@ -45,28 +44,18 @@ class StokMasuk extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function pembatal()
-    {
-        return $this->belongsTo(User::class, 'dibatalkan_oleh');
-    }
-
     public function details()
     {
         return $this->hasMany(DetailStokMasuk::class);
     }
 
-    public function riwayat()
+    protected function snapshotKhusus(): array
     {
-        return $this->morphMany(TransaksiAudit::class, 'referensi', 'referensi_type', 'referensi_id');
+        return ['supplier' => ['id' => $this->supplier?->id, 'nama' => $this->supplier?->nama]];
     }
 
-    public function isCancelled(): bool
+    protected function snapshotDetail($detail): array
     {
-        return $this->status === self::STATUS_DIBATALKAN;
-    }
-
-    public function isActive(): bool
-    {
-        return $this->status === self::STATUS_AKTIF;
+        return ['harga_beli' => $detail->harga_beli, 'subtotal' => $detail->subtotal];
     }
 }

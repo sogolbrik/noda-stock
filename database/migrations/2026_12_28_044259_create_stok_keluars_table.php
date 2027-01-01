@@ -18,6 +18,9 @@ return new class extends Migration
             $table->date('tanggal');
             $table->string('tujuan')->nullable(); // Tujuan pengeluaran
             $table->text('keterangan')->nullable();
+            $table->enum('status', ['aktif', 'dibatalkan'])->default('aktif');
+            $table->timestamp('cancelled_at')->nullable();
+            $table->foreignId('dibatalkan_oleh')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestamps();
         });
     }
