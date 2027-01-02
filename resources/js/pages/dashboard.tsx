@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { dashboard } from '@/routes';
+import { useRole } from '@/hooks/use-role';
 
 interface Props {
     ringkasan: {
@@ -35,6 +36,7 @@ const title = 'text-sm text-neutral-500';
 const empty = 'py-4 text-sm text-neutral-500';
 
 export default function Dashboard({ ringkasan, mingguan, perlu_restok, aktivitas, kategori, pengguna }: Props) {
+    const { canManage } = useRole();
     const peak = Math.max(1, ...mingguan.flatMap((d) => [d.masuk, d.keluar]));
     const periode = [mingguan[0], mingguan[mingguan.length - 1]].map((d) => tanggal(d.tanggal, { day: 'numeric', month: 'short' })).join(' sampai ');
     const tinggi = (n: number) => `${(Math.max(n, 0) / peak) * 100}%`;
@@ -129,14 +131,16 @@ export default function Dashboard({ ringkasan, mingguan, perlu_restok, aktivitas
                     {kategori.length === 0 && <p className={empty}>Belum ada produk.</p>}
                 </section>
 
-                <section className={card}>
-                    <h2 className={title}>Pengguna</h2>
-                    <ul className={list}>
-                        {pengguna.map((u) => (
-                            <li key={u.role} className="flex justify-between py-3"><span>{u.role}</span><span className="tabular-nums">{u.total}</span></li>
-                        ))}
-                    </ul>
-                </section>
+                {canManage && (
+                    <section className={card}>
+                        <h2 className={title}>Pengguna</h2>
+                        <ul className={list}>
+                            {pengguna.map((u) => (
+                                <li key={u.role} className="flex justify-between py-3"><span>{u.role}</span><span className="tabular-nums">{u.total}</span></li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
             </div>
         </>
     );

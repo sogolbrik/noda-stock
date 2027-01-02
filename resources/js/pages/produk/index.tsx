@@ -1,20 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import {
-    Plus,
-    Search,
-    Pencil,
-    Trash2,
-    Package,
-    AlertTriangle,
-} from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Package, AlertTriangle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-
-import Form from './form';
 import ModalDelete from '@/components/modal-delete';
+import { useRole } from '@/hooks/use-role';
+import Form from './form';
 
 interface Kategori {
     id: number;
@@ -67,27 +60,17 @@ const formatRupiah = (value: string | number) => {
     }).format(Number(value));
 };
 
-export default function Index({
-    produk,
-    kategori,
-    stok_menipis,
-    filters,
-}: Props) {
+export default function Index({ produk, kategori, stok_menipis, filters }: Props) {
+    const { canManage } = useRole();
     const [open, setOpen] = useState(false);
-    const [selectedProduk, setSelectedProduk] =
-        useState<Produk | null>(null);
+    const [selectedProduk, setSelectedProduk] = useState<Produk | null>(null);
 
-    const [deleteTarget, setDeleteTarget] =
-        useState<Produk | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<Produk | null>(null);
     const [deleting, setDeleting] = useState(false);
 
     const [search, setSearch] = useState(filters.search ?? '');
-    const [kategoriId, setKategoriId] = useState(
-        filters.kategori_id ?? '',
-    );
-    const [status, setStatus] = useState(
-        filters.is_active ?? '',
-    );
+    const [kategoriId, setKategoriId] = useState(filters.kategori_id ?? '');
+    const [status, setStatus] = useState(filters.is_active ?? '');
 
     // Membuka modal tambah.
     const handleCreate = () => {
@@ -123,72 +106,44 @@ export default function Index({
 
         router.delete(`/produk/${deleteTarget.id}`, {
             preserveScroll: true,
-
             onSuccess: () => {
                 setDeleteTarget(null);
             },
-
             onFinish: () => {
                 setDeleting(false);
             },
         });
     };
 
-    // Pencarian produk.
-    const handleSearch = (value: string) => {
-        setSearch(value);
-
+    // Mengirim filter ke server.
+    const applyFilter = (q: string, kategoriValue: string, statusValue: string) => {
         router.get(
             '/produk',
             {
-                search: value || undefined,
-                kategori_id: kategoriId || undefined,
-                is_active: status || undefined,
+                search: q || undefined,
+                kategori_id: kategoriValue || undefined,
+                is_active: statusValue || undefined,
             },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
+            { preserveState: true, preserveScroll: true, replace: true },
         );
+    };
+
+    // Pencarian produk.
+    const handleSearch = (value: string) => {
+        setSearch(value);
+        applyFilter(value, kategoriId, status);
     };
 
     // Filter berdasarkan kategori.
     const handleKategori = (value: string) => {
         setKategoriId(value);
-
-        router.get(
-            '/produk',
-            {
-                search: search || undefined,
-                kategori_id: value || undefined,
-                is_active: status || undefined,
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
+        applyFilter(search, value, status);
     };
 
     // Filter berdasarkan status produk.
     const handleStatus = (value: string) => {
         setStatus(value);
-
-        router.get(
-            '/produk',
-            {
-                search: search || undefined,
-                kategori_id: kategoriId || undefined,
-                is_active: value || undefined,
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
+        applyFilter(search, kategoriId, value);
     };
 
     return (
@@ -199,57 +154,44 @@ export default function Index({
                 {/* Header */}
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Produk
-                        </h1>
-
+                        <h1 className="text-2xl font-semibold tracking-tight">Produk</h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Kelola produk dan persediaan barang inventory kamu.
+                            {canManage
+                                ? 'Kelola produk dan persediaan barang inventory kamu.'
+                                : 'Lihat data produk dan persediaan barang.'}
                         </p>
                     </div>
 
-                    <Button onClick={handleCreate}>
-                        <Plus className="mr-2 size-4" />
-                        Tambah Produk
-                    </Button>
+                    {canManage && (
+                        <Button onClick={handleCreate}>
+                            <Plus className="mr-2 size-4" />
+                            Tambah Produk
+                        </Button>
+                    )}
                 </div>
 
                 {/* Summary */}
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="rounded-xl border border-border bg-background p-5">
                         <div className="flex items-center justify-between">
-                            <p className="text-sm text-muted-foreground">
-                                Total Produk
-                            </p>
-
+                            <p className="text-sm text-muted-foreground">Total Produk</p>
                             <div className="rounded-lg border p-2 text-muted-foreground">
                                 <Package className="size-5" />
                             </div>
                         </div>
-
-                        <p className="mt-2 text-2xl font-semibold">
-                            {produk.total}
-                        </p>
+                        <p className="mt-2 text-2xl font-semibold">{produk.total}</p>
                     </div>
 
                     <div className="rounded-xl border border-border bg-background p-5">
                         <div className="flex items-center justify-between">
-                            <p className="text-sm text-muted-foreground">
-                                Stok Menipis
-                            </p>
-
+                            <p className="text-sm text-muted-foreground">Stok Menipis</p>
                             <div className="rounded-lg border p-2 text-muted-foreground">
                                 <AlertTriangle className="size-5" />
                             </div>
                         </div>
-
-                        <p className="mt-2 text-2xl font-semibold">
-                            {stok_menipis}
-                        </p>
-
+                        <p className="mt-2 text-2xl font-semibold">{stok_menipis}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Total produk aktif dengan stok di bawah atau sama
-                            dengan batas minimum.
+                            Total produk aktif dengan stok di bawah atau sama dengan batas minimum.
                         </p>
                     </div>
                 </div>
@@ -258,7 +200,6 @@ export default function Index({
                 <div className="flex flex-col gap-3 sm:flex-row">
                     <div className="relative flex-1">
                         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-
                         <Input
                             placeholder="Cari nama atau kode produk..."
                             value={search}
@@ -273,7 +214,6 @@ export default function Index({
                         className="h-10 rounded-md border border-input bg-background px-3 text-sm sm:w-52"
                     >
                         <option value="">Semua Kategori</option>
-
                         {kategori.map((item) => (
                             <option key={item.id} value={item.id}>
                                 {item.nama}
@@ -295,112 +235,55 @@ export default function Index({
 
                 {/* Table */}
                 <div className="overflow-hidden rounded-xl border border-border bg-background">
-                    {/* Table Header */}
                     <div className="flex items-center justify-between border-b px-5 py-4">
                         <div>
-                            <h2 className="font-semibold">
-                                Daftar Produk
-                            </h2>
-
-                            <p className="text-sm text-muted-foreground">
-                                Total {produk.total} produk
-                            </p>
+                            <h2 className="font-semibold">Daftar Produk</h2>
+                            <p className="text-sm text-muted-foreground">Total {produk.total} produk</p>
                         </div>
-
                         <div className="rounded-lg border p-2 text-muted-foreground">
                             <Package className="size-5" />
                         </div>
                     </div>
 
-                    {/* Table Content */}
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/40 text-muted-foreground">
                                 <tr className="border-b">
-                                    <th className="px-5 py-3 text-left font-medium">
-                                        #
-                                    </th>
-
-                                    <th className="px-5 py-3 text-left font-medium">
-                                        Nama Produk
-                                    </th>
-
-                                    <th className="px-5 py-3 text-left font-medium">
-                                        Kategori
-                                    </th>
-
-                                    <th className="px-5 py-3 text-center font-medium">
-                                        Stok
-                                    </th>
-
-                                    <th className="px-5 py-3 text-right font-medium">
-                                        Harga Beli
-                                    </th>
-
-                                    <th className="px-5 py-3 text-right font-medium">
-                                        Harga Jual
-                                    </th>
-
-                                    <th className="px-5 py-3 text-center font-medium">
-                                        Status Stok
-                                    </th>
-
-                                    <th className="px-5 py-3 text-center font-medium">
-                                        Status Produk
-                                    </th>
-
-                                    <th className="px-5 py-3 text-right font-medium">
-                                        Aksi
-                                    </th>
+                                    <th className="px-5 py-3 text-left font-medium">#</th>
+                                    <th className="px-5 py-3 text-left font-medium">Nama Produk</th>
+                                    <th className="px-5 py-3 text-left font-medium">Kategori</th>
+                                    <th className="px-5 py-3 text-center font-medium">Stok</th>
+                                    <th className="px-5 py-3 text-right font-medium">Harga Beli</th>
+                                    <th className="px-5 py-3 text-right font-medium">Harga Jual</th>
+                                    <th className="px-5 py-3 text-center font-medium">Status Stok</th>
+                                    <th className="px-5 py-3 text-center font-medium">Status Produk</th>
+                                    {canManage && (
+                                        <th className="px-5 py-3 text-right font-medium">Aksi</th>
+                                    )}
                                 </tr>
                             </thead>
 
                             <tbody className="divide-y">
                                 {produk.data.length > 0 ? (
                                     produk.data.map((item, index) => {
-                                        const menipis =
-                                            item.stok <= item.stok_minimum;
+                                        const menipis = item.stok <= item.stok_minimum;
 
                                         return (
-                                            <tr
-                                                key={item.id}
-                                                className="transition-colors hover:bg-muted/30"
-                                            >
+                                            <tr key={item.id} className="transition-colors hover:bg-muted/30">
                                                 <td className="px-5 py-4 text-muted-foreground">
                                                     {(produk.current_page - 1) * 10 + index + 1}
                                                 </td>
-
                                                 <td className="px-5 py-4">
-                                                    <p className="font-medium">
-                                                        {item.nama}
-                                                    </p>
-
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {item.kode_produk}
-                                                    </p>
+                                                    <p className="font-medium">{item.nama}</p>
+                                                    <p className="text-xs text-muted-foreground">{item.kode_produk}</p>
                                                 </td>
-
-                                                <td className="px-5 py-4">
-                                                    {item.kategori?.nama || '-'}
-                                                </td>
-
+                                                <td className="px-5 py-4">{item.kategori?.nama || '-'}</td>
                                                 <td className="px-5 py-4 text-center">
-                                                    <span className="font-medium">
-                                                        {item.stok}
-                                                    </span>
-
-                                                    <span className="ml-1 text-xs text-muted-foreground">
-                                                        {item.satuan}
-                                                    </span>
+                                                    <span className="font-medium">{item.stok}</span>
+                                                    <span className="ml-1 text-xs text-muted-foreground">{item.satuan}</span>
                                                 </td>
-
-                                                <td className="px-5 py-4 text-right">
-                                                    {formatRupiah(item.harga_beli)}
-                                                </td>
-
-                                                <td className="px-5 py-4 text-right">
-                                                    {formatRupiah(item.harga_jual)}
-                                                </td>
+                                                <td className="px-5 py-4 text-right">{formatRupiah(item.harga_beli)}</td>
+                                                <td className="px-5 py-4 text-right">{formatRupiah(item.harga_jual)}</td>
 
                                                 {/* Status Stok */}
                                                 <td className="px-5 py-4 text-center">
@@ -412,79 +295,61 @@ export default function Index({
                                                                 : 'border-green-300 text-green-600 dark:border-green-800 dark:text-green-400'
                                                         }
                                                     >
-                                                        {menipis
-                                                            ? 'Stok Menipis'
-                                                            : 'Tersedia'}
+                                                        {menipis ? 'Stok Menipis' : 'Tersedia'}
                                                     </Badge>
                                                 </td>
 
                                                 {/* Status Produk */}
                                                 <td className="px-5 py-4 text-center">
-                                                    <Badge
-                                                        variant={
-                                                            item.is_active
-                                                                ? 'default'
-                                                                : 'secondary'
-                                                        }
-                                                    >
-                                                        {item.is_active
-                                                            ? 'Aktif'
-                                                            : 'Nonaktif'}
+                                                    <Badge variant={item.is_active ? 'default' : 'secondary'}>
+                                                        {item.is_active ? 'Aktif' : 'Nonaktif'}
                                                     </Badge>
                                                 </td>
 
-                                                <td className="px-5 py-4">
-                                                    <div className="flex justify-end gap-2">
-                                                        {/* Edit */}
-                                                        <Button
-                                                            variant="outline"
-                                                            size="icon"
-                                                            className="size-8"
-                                                            onClick={() => handleEdit(item)}
-                                                            title="Edit produk"
-                                                        >
-                                                            <Pencil className="size-4" />
-                                                        </Button>
-
-                                                        {/* Delete */}
-                                                        <Button
-                                                            variant="outline"
-                                                            size="icon"
-                                                            className="size-8 text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                                                            onClick={() => handleDelete(item)}
-                                                            title="Hapus produk"
-                                                        >
-                                                            <Trash2 className="size-4" />
-                                                        </Button>
-                                                    </div>
-                                                </td>
+                                                {canManage && (
+                                                    <td className="px-5 py-4">
+                                                        <div className="flex justify-end gap-2">
+                                                            <Button
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="size-8"
+                                                                onClick={() => handleEdit(item)}
+                                                                title="Edit produk"
+                                                            >
+                                                                <Pencil className="size-4" />
+                                                            </Button>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="size-8 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                                                                onClick={() => handleDelete(item)}
+                                                                title="Hapus produk"
+                                                            >
+                                                                <Trash2 className="size-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </td>
+                                                )}
                                             </tr>
                                         );
                                     })
                                 ) : (
                                     <tr>
-                                        <td
-                                            colSpan={9}
-                                            className="px-5 py-16 text-center"
-                                        >
+                                        <td colSpan={canManage ? 9 : 8} className="px-5 py-16 text-center">
                                             <Package className="mx-auto mb-3 size-10 text-muted-foreground/40" />
+                                            <p className="font-medium">Belum ada produk</p>
 
-                                            <p className="font-medium">
-                                                Belum ada produk
-                                            </p>
-
-                                            <p className="mt-1 text-sm text-muted-foreground">
-                                                Mulai dengan menambahkan produk pertama.
-                                            </p>
-
-                                            <Button
-                                                variant="outline"
-                                                className="mt-4"
-                                                onClick={handleCreate}
-                                            >
-                                                <Plus className="mr-2 size-4" />
-                                                Tambah Produk
-                                            </Button>
+                                            {canManage && (
+                                                <>
+                                                    <p className="mt-1 text-sm text-muted-foreground">
+                                                        Mulai dengan menambahkan produk pertama.
+                                                    </p>
+                                                    <Button variant="outline" className="mt-4" onClick={handleCreate}>
+                                                        <Plus className="mr-2 size-4" />
+                                                        Tambah Produk
+                                                    </Button>
+                                                </>
+                                            )}
                                         </td>
                                     </tr>
                                 )}
@@ -504,16 +369,12 @@ export default function Index({
                                     key={index}
                                     href={link.url ?? '#'}
                                     preserveScroll
-                                    className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${link.active
+                                    className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
+                                        link.active
                                             ? 'border-primary bg-primary text-primary-foreground'
                                             : 'border-border hover:bg-muted'
-                                        } ${!link.url
-                                            ? 'pointer-events-none opacity-40'
-                                            : ''
-                                        }`}
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
+                                    } ${!link.url ? 'pointer-events-none opacity-40' : ''}`}
+                                    dangerouslySetInnerHTML={{ __html: link.label }}
                                 />
                             ))}
                         </div>
@@ -521,26 +382,30 @@ export default function Index({
                 </div>
             </div>
 
-            {/* Create / Edit Modal */}
-            <Form
-                open={open}
-                onOpenChange={handleClose}
-                produk={selectedProduk}
-                kategori={kategori}
-            />
+            {canManage && (
+                <>
+                    {/* Create / Edit Modal */}
+                    <Form
+                        open={open}
+                        onOpenChange={handleClose}
+                        produk={selectedProduk}
+                        kategori={kategori}
+                    />
 
-            {/* Delete Confirmation Modal */}
-            <ModalDelete
-                open={!!deleteTarget}
-                onOpenChange={(value) => {
-                    if (!value) setDeleteTarget(null);
-                }}
-                title="Hapus Produk"
-                description="Produk yang dihapus tidak akan tersedia lagi dalam daftar produk."
-                itemName={deleteTarget?.nama}
-                loading={deleting}
-                onConfirm={handleConfirmDelete}
-            />
+                    {/* Delete Confirmation Modal */}
+                    <ModalDelete
+                        open={!!deleteTarget}
+                        onOpenChange={(value) => {
+                            if (!value) setDeleteTarget(null);
+                        }}
+                        title="Hapus Produk"
+                        description="Produk yang dihapus tidak akan tersedia lagi dalam daftar produk."
+                        itemName={deleteTarget?.nama}
+                        loading={deleting}
+                        onConfirm={handleConfirmDelete}
+                    />
+                </>
+            )}
         </>
     );
 }

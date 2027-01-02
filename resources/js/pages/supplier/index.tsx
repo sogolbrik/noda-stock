@@ -8,6 +8,7 @@ import {
     Truck,
     CalendarDays,
 } from 'lucide-react';
+import { useRole } from '@/hooks/use-role';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,6 +52,7 @@ export default function Index({
     filters,
 }: Props) {
     const [open, setOpen] = useState(false);
+    const { canManage } = useRole();
 
     const [selectedSupplier, setSelectedSupplier] =
         useState<Supplier | null>(null);
@@ -143,10 +145,12 @@ export default function Index({
                         </p>
                     </div>
 
-                    <Button onClick={handleCreate}>
-                        <Plus className="mr-2 size-4" />
-                        Tambah Supplier
-                    </Button>
+                    {canManage && (
+                        <Button onClick={handleCreate}>
+                            <Plus className="mr-2 size-4" />
+                            Tambah Supplier
+                        </Button>
+                    )}
                 </div>
 
                 {/* Summary */}
@@ -254,9 +258,11 @@ export default function Index({
                                         Alamat
                                     </th>
 
-                                    <th className="px-5 py-3 text-right font-medium">
-                                        Aksi
-                                    </th>
+                                    {canManage && (
+                                        <th className="px-5 py-3 text-right font-medium">
+                                            Aksi
+                                        </th>
+                                    )}
                                 </tr>
                             </thead>
 
@@ -306,42 +312,44 @@ export default function Index({
                                                     </p>
                                                 </td>
 
-                                                <td className="px-5 py-4">
-                                                    <div className="flex justify-end gap-2">
-                                                        {/* Edit */}
-                                                        <Button
-                                                            variant="outline"
-                                                            size="icon"
-                                                            className="size-8"
-                                                            onClick={() =>
-                                                                handleEdit(item)
-                                                            }
-                                                            title="Edit supplier"
-                                                        >
-                                                            <Pencil className="size-4" />
-                                                        </Button>
+                                                {canManage && (
+                                                    <td className="px-5 py-4">
+                                                        <div className="flex justify-end gap-2">
+                                                            {/* Edit */}
+                                                            <Button
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="size-8"
+                                                                onClick={() =>
+                                                                    handleEdit(item)
+                                                                }
+                                                                title="Edit supplier"
+                                                            >
+                                                                <Pencil className="size-4" />
+                                                            </Button>
 
-                                                        {/* Delete */}
-                                                        <Button
-                                                            variant="outline"
-                                                            size="icon"
-                                                            className="size-8 text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                                                            onClick={() =>
-                                                                handleDelete(item)
-                                                            }
-                                                            title="Hapus supplier"
-                                                        >
-                                                            <Trash2 className="size-4" />
-                                                        </Button>
-                                                    </div>
-                                                </td>
+                                                            {/* Delete */}
+                                                            <Button
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="size-8 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                                                                onClick={() =>
+                                                                    handleDelete(item)
+                                                                }
+                                                                title="Hapus supplier"
+                                                            >
+                                                                <Trash2 className="size-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </td>
+                                                )}
                                             </tr>
                                         ),
                                     )
                                 ) : (
                                     <tr>
                                         <td
-                                            colSpan={6}
+                                            colSpan={canManage ? 6 : 5}
                                             className="px-5 py-16 text-center"
                                         >
                                             <Truck className="mx-auto mb-3 size-10 text-muted-foreground/40" />
@@ -355,15 +363,13 @@ export default function Index({
                                             <p className="mt-1 text-sm text-muted-foreground">
                                                 {search
                                                     ? 'Coba gunakan kata kunci lain.'
-                                                    : 'Mulai dengan menambahkan supplier pertama.'}
+                                                    : canManage
+                                                        ? 'Mulai dengan menambahkan supplier pertama.'
+                                                        : 'Data supplier belum tersedia.'}
                                             </p>
 
-                                            {!search && (
-                                                <Button
-                                                    variant="outline"
-                                                    className="mt-4"
-                                                    onClick={handleCreate}
-                                                >
+                                            {!search && canManage && (
+                                                <Button variant="outline" className="mt-4" onClick={handleCreate}>
                                                     <Plus className="mr-2 size-4" />
                                                     Tambah Supplier
                                                 </Button>
@@ -410,27 +416,32 @@ export default function Index({
                 </div>
             </div>
 
-            {/* Create / Edit Modal */}
-            <Form
-                open={open}
-                onOpenChange={handleClose}
-                supplier={selectedSupplier}
-            />
+            {canManage && (
+                <>
+                    {/* Create / Edit Modal */}
+                    < Form
+                        open={open}
+                        onOpenChange={handleClose}
+                        supplier={selectedSupplier}
+                    />
 
-            {/* Delete Confirmation Modal */}
-            <ModalDelete
-                open={!!deleteTarget}
-                onOpenChange={(value) => {
-                    if (!value) {
-                        setDeleteTarget(null);
-                    }
-                }}
-                title="Hapus Supplier"
-                description="Supplier yang dihapus tidak akan tersedia lagi dalam daftar supplier."
-                itemName={deleteTarget?.nama}
-                loading={deleting}
-                onConfirm={handleConfirmDelete}
-            />
+                    {/* Delete Confirmation Modal */}
+                    <ModalDelete
+                        open={!!deleteTarget}
+                        onOpenChange={(value) => {
+                            if (!value) {
+                                setDeleteTarget(null);
+                            }
+                        }}
+                        title="Hapus Supplier"
+                        description="Supplier yang dihapus tidak akan tersedia lagi dalam daftar supplier."
+                        itemName={deleteTarget?.nama}
+                        loading={deleting}
+                        onConfirm={handleConfirmDelete}
+                    />
+                </>
+            )}
+
         </>
     );
 }

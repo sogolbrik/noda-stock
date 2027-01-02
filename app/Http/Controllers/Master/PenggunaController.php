@@ -61,7 +61,7 @@ class PenggunaController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', Rule::in(['superadmin', 'admin', 'staff'])],
+            'role' => ['required', Rule::in($this->roleYangBoleh($request))],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -71,6 +71,7 @@ class PenggunaController extends Controller
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'role.required' => 'Role wajib dipilih.',
+            'role.in' => 'Anda tidak boleh memberikan role tersebut.',
         ]);
 
         // Password confirmation hanya untuk validasi.
@@ -88,6 +89,8 @@ class PenggunaController extends Controller
      */
     public function update(Request $request, User $pengguna)
     {
+        $this->pastikanBolehKelola($request, $pengguna);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -97,7 +100,7 @@ class PenggunaController extends Controller
                 Rule::unique('users', 'email')->ignore($pengguna->id),
             ],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', Rule::in(['superadmin', 'admin', 'staff'])],
+            'role' => ['required', Rule::in($this->roleYangBoleh($request))],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -106,6 +109,7 @@ class PenggunaController extends Controller
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'role.required' => 'Role wajib dipilih.',
+            'role.in' => 'Anda tidak boleh memberikan role tersebut.',
         ]);
 
         // Password confirmation tidak disimpan.
@@ -140,6 +144,8 @@ class PenggunaController extends Controller
      */
     public function destroy(Request $request, User $pengguna)
     {
+        $this->pastikanBolehKelola($request, $pengguna);
+
         // Pengguna tidak boleh menghapus akunnya sendiri.
         if ($pengguna->id === $request->user()->id) {
             return back()->with(
@@ -164,5 +170,23 @@ class PenggunaController extends Controller
         return redirect()
             ->route('pengguna.index')
             ->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    /** Superadmin boleh memberi semua role, admin hanya staff. */
+    private function roleYangBoleh(Request $request): array
+    {
+        return $request->user()->role === 'superadmin'
+            ? ['superadmin', 'admin', 'staff']
+            : ['staff'];
+    }
+
+    /** Admin hanya boleh mengubah/menghapus akun staff. */
+    private function pastikanBolehKelola(Request $request, User $target): void
+    {
+        abort_unless(
+            $request->user()->role === 'superadmin' || $target->role === 'staff',
+            403,
+            'Admin hanya dapat mengelola akun staff.'
+        );
     }
 }

@@ -1,9 +1,17 @@
 import { Link } from '@inertiajs/react';
-import { 
-    LayoutDashboard, Users, Tags, Package, Truck, PackagePlus, PackageMinus, History, ChartNoAxesCombined, Building2, UserCog, MessageCircleQuestion,
+import {
+    ArrowDownToLine,
+    ArrowUpFromLine,
+    FileText,
+    History,
+    LayoutGrid,
+    Package,
+    Tags,
+    Truck,
+    Users,
 } from 'lucide-react';
+
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -15,25 +23,61 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { useRole, type Role } from '@/hooks/use-role';
 import type { NavItem } from '@/types';
 
-const footerNavItems: NavItem[] = [
+const semua: Role[] = ['superadmin', 'admin', 'staff'];
+const pengelola: Role[] = ['superadmin', 'admin'];
+
+const menu: { nama: string; items: (NavItem & { roles: Role[] })[] }[] = [
     {
-        title: 'Konsultasi',
-        href: 'https://kivora.web.id',
-        icon: MessageCircleQuestion,
-    }
+        nama: 'Menu',
+        items: [{ title: 'Dashboard', href: '/dashboard', icon: LayoutGrid, roles: semua }],
+    },
+    {
+        nama: 'Master',
+        items: [
+            { title: 'Kategori', href: '/kategori', icon: Tags, roles: pengelola },
+            { title: 'Produk', href: '/produk', icon: Package, roles: semua },
+            { title: 'Supplier', href: '/supplier', icon: Truck, roles: semua },
+            { title: 'Pengguna', href: '/pengguna', icon: Users, roles: pengelola },
+        ],
+    },
+    {
+        nama: 'Transaksi',
+        items: [
+            { title: 'Stok Masuk', href: '/stok-masuk', icon: ArrowDownToLine, roles: semua },
+            { title: 'Stok Keluar', href: '/stok-keluar', icon: ArrowUpFromLine, roles: semua },
+            { title: 'Riwayat Stok', href: '/riwayat-stok', icon: History, roles: semua },
+        ],
+    },
+    {
+        nama: 'Laporan',
+        items: [
+            { title: 'Laporan Persediaan', href: '/laporan-persediaan', icon: FileText, roles: semua },
+        ],
+    },
 ];
 
 export function AppSidebar() {
+    const { role } = useRole();
+
+    // Sembunyikan menu sesuai role, lalu buang grup yang kosong.
+    const groups = menu
+        .map((grup) => ({
+            title: grup.nama,
+            label: grup.nama,
+            items: grup.items.filter((item) => item.roles.includes(role)),
+        }))
+        .filter((grup) => grup.items.length > 0);
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                            <Link href="/dashboard" prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
@@ -42,44 +86,10 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-
-                <NavMain
-                    groups={[
-                        {
-                            items: [
-                                { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-                            ],
-                        },
-                        {
-                            title: 'MASTER DATA',
-                            items: [
-                                { title: 'Manajemen Pengguna', href: '/pengguna', icon: Users },
-                                { title: 'Kategori', href: '/kategori', icon: Tags },
-                                { title: 'Produk', href: '/produk', icon: Package },
-                                { title: 'Supplier', href: '/supplier', icon: Truck },
-                            ],
-                        },
-                        {
-                            title: 'TRANSAKSI',
-                            items: [
-                                { title: 'Stok Masuk', href: '/stok-masuk', icon: PackagePlus },
-                                { title: 'Stok Keluar', href: '/stok-keluar', icon: PackageMinus },
-                                { title: 'Riwayat Stok', href: '/riwayat-stok', icon: History },
-                            ],
-                        },
-                        {
-                            title: 'LAPORAN',
-                            items: [
-                                { title: 'Laporan Persediaan', href: '/laporan-persediaan', icon: ChartNoAxesCombined },
-                            ],
-                        },
-                    ]}
-                />
-
+                <NavMain groups={groups} />
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

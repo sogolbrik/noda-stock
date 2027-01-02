@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { AlertTriangle, Boxes, ClipboardList, Download, Package, Search, Wallet, X } from 'lucide-react';
 import { useState } from 'react';
+import { useRole } from '@/hooks/use-role';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,6 +63,7 @@ const statusStyle = {
 };
 
 export default function Index({ produk, kategori, filters, ringkasan }: Props) {
+    const { canManage } = useRole();
     const [form, setForm] = useState<Filters>(filters);
 
     const updateForm = (field: keyof Filters, value: string) => setForm({ ...form, [field]: value });
@@ -99,9 +101,11 @@ export default function Index({ produk, kategori, filters, ringkasan }: Props) {
                         <p className="mt-1 text-sm text-muted-foreground">Rekap pergerakan dan nilai stok produk per periode.</p>
                     </div>
 
-                    <Button variant="outline" asChild>
-                        <a href={exportUrl}><Download className="mr-2 size-4" />Export CSV</a>
-                    </Button>
+                    {canManage && (
+                        <Button variant="outline" asChild>
+                            <a href={exportUrl}><Download className="mr-2 size-4" />Export CSV</a>
+                        </Button>
+                    )}
                 </div>
 
                 {/* Statistik */}

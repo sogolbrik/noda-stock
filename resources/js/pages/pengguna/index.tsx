@@ -1,7 +1,5 @@
-
 import { useState } from 'react';
 import { Head, router, Link } from '@inertiajs/react';
-
 import {
     Users,
     ShieldCheck,
@@ -18,8 +16,8 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-
 import ModalDelete from '@/components/modal-delete';
+import { useRole } from '@/hooks/use-role';
 import FormPengguna from './form';
 
 interface Pengguna {
@@ -78,18 +76,13 @@ const roleConfig = {
     },
     staff: {
         label: 'Staff',
-        className:
-            'border-border bg-muted text-muted-foreground',
+        className: 'border-border bg-muted text-muted-foreground',
         icon: UserRound,
     },
 };
 
-export default function Index({
-    pengguna,
-    statistik,
-    filters,
-    auth_user_id,
-}: Props) {
+export default function Index({ pengguna, statistik, filters, auth_user_id }: Props) {
+    const { isSuperadmin } = useRole();
     const [search, setSearch] = useState(filters.search ?? '');
     const [role, setRole] = useState(filters.role ?? '');
 
@@ -105,15 +98,8 @@ export default function Index({
 
         router.get(
             '/pengguna',
-            {
-                search: search || undefined,
-                role: role || undefined,
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
+            { search: search || undefined, role: role || undefined },
+            { preserveState: true, preserveScroll: true, replace: true },
         );
     };
 
@@ -121,15 +107,7 @@ export default function Index({
         setSearch('');
         setRole('');
 
-        router.get(
-            '/pengguna',
-            {},
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
+        router.get('/pengguna', {}, { preserveState: true, preserveScroll: true, replace: true });
     };
 
     const handleCreate = () => {
@@ -172,29 +150,29 @@ export default function Index({
         }).format(new Date(date));
     };
 
+    const statCards = [
+        { label: 'Total Pengguna', value: statistik.total, note: 'Seluruh akun terdaftar', Icon: Users, color: 'text-muted-foreground' },
+        { label: 'Superadmin', value: statistik.superadmin, note: 'Pemilik sistem', Icon: ShieldCheck, color: 'text-violet-600' },
+        { label: 'Admin', value: statistik.admin, note: 'Administrator sistem', Icon: Shield, color: 'text-blue-600' },
+        { label: 'Staff', value: statistik.staff, note: 'Pengguna operasional', Icon: UserRound, color: 'text-muted-foreground' },
+    ];
+
     return (
         <>
             <Head title="Manajemen Pengguna" />
 
             {/* Main wrapper: mengikuti lebar area konten layout */}
             <div className="w-full min-w-0 max-w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-
                 {/* Header */}
                 <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Manajemen Pengguna
-                        </h1>
-
+                        <h1 className="text-2xl font-semibold tracking-tight">Manajemen Pengguna</h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             Kelola akun pengguna dan hak akses sistem.
                         </p>
                     </div>
 
-                    <Button
-                        onClick={handleCreate}
-                        className="h-10 w-full shrink-0 rounded-lg sm:w-auto"
-                    >
+                    <Button onClick={handleCreate} className="h-10 w-full shrink-0 rounded-lg sm:w-auto">
                         <Plus className="mr-2 size-4" />
                         Tambah Pengguna
                     </Button>
@@ -202,91 +180,27 @@ export default function Index({
 
                 {/* Statistik */}
                 <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <div className="min-w-0 rounded-xl border bg-card p-5">
-                        <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm text-muted-foreground">
-                                Total Pengguna
+                    {statCards.map(({ label, value, note, Icon, color }) => (
+                        <div key={label} className="min-w-0 rounded-xl border bg-card p-5">
+                            <div className="flex items-center justify-between gap-3">
+                                <p className="text-sm text-muted-foreground">{label}</p>
+                                <Icon className={`size-5 shrink-0 ${color}`} />
+                            </div>
+                            <p className="mt-3 text-2xl font-semibold tabular-nums">
+                                {value.toLocaleString('id-ID')}
                             </p>
-
-                            <Users className="size-5 shrink-0 text-muted-foreground" />
+                            <p className="mt-1 text-xs text-muted-foreground">{note}</p>
                         </div>
-
-                        <p className="mt-3 text-2xl font-semibold tabular-nums">
-                            {statistik.total.toLocaleString('id-ID')}
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            Seluruh akun terdaftar
-                        </p>
-                    </div>
-
-                    <div className="min-w-0 rounded-xl border bg-card p-5">
-                        <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm text-muted-foreground">
-                                Superadmin
-                            </p>
-
-                            <ShieldCheck className="size-5 shrink-0 text-violet-600" />
-                        </div>
-
-                        <p className="mt-3 text-2xl font-semibold tabular-nums">
-                            {statistik.superadmin.toLocaleString('id-ID')}
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            Pemilik sistem
-                        </p>
-                    </div>
-
-                    <div className="min-w-0 rounded-xl border bg-card p-5">
-                        <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm text-muted-foreground">
-                                Admin
-                            </p>
-
-                            <Shield className="size-5 shrink-0 text-blue-600" />
-                        </div>
-
-                        <p className="mt-3 text-2xl font-semibold tabular-nums">
-                            {statistik.admin.toLocaleString('id-ID')}
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            Administrator sistem
-                        </p>
-                    </div>
-
-                    <div className="min-w-0 rounded-xl border bg-card p-5">
-                        <div className="flex items-center justify-between gap-3">
-                            <p className="text-sm text-muted-foreground">
-                                Staff
-                            </p>
-
-                            <UserRound className="size-5 shrink-0 text-muted-foreground" />
-                        </div>
-
-                        <p className="mt-3 text-2xl font-semibold tabular-nums">
-                            {statistik.staff.toLocaleString('id-ID')}
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            Pengguna operasional
-                        </p>
-                    </div>
+                    ))}
                 </div>
 
                 {/* Tabel */}
                 <div className="w-full min-w-0 rounded-xl border bg-card">
-
                     {/* Filter */}
                     <div className="min-w-0 border-b p-4">
-                        <form
-                            onSubmit={handleSearch}
-                            className="flex min-w-0 flex-col gap-3 sm:flex-row"
-                        >
+                        <form onSubmit={handleSearch} className="flex min-w-0 flex-col gap-3 sm:flex-row">
                             <div className="relative min-w-0 flex-1">
                                 <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-
                                 <Input
                                     placeholder="Cari nama atau email..."
                                     value={search}
@@ -307,11 +221,7 @@ export default function Index({
                             </select>
 
                             <div className="flex shrink-0 gap-2">
-                                <Button
-                                    type="submit"
-                                    variant="outline"
-                                    className="h-10 flex-1 sm:flex-none"
-                                >
+                                <Button type="submit" variant="outline" className="h-10 flex-1 sm:flex-none">
                                     <Search className="mr-2 size-4" />
                                     Cari
                                 </Button>
@@ -336,21 +246,10 @@ export default function Index({
                         <table className="w-full min-w-162.5 text-sm">
                             <thead className="border-b bg-muted/40">
                                 <tr className="text-left text-muted-foreground">
-                                    <th className="px-5 py-3 font-medium">
-                                        Pengguna
-                                    </th>
-
-                                    <th className="px-5 py-3 font-medium">
-                                        Role
-                                    </th>
-
-                                    <th className="px-5 py-3 font-medium">
-                                        Bergabung
-                                    </th>
-
-                                    <th className="px-5 py-3 text-right font-medium">
-                                        Aksi
-                                    </th>
+                                    <th className="px-5 py-3 font-medium">Pengguna</th>
+                                    <th className="px-5 py-3 font-medium">Role</th>
+                                    <th className="px-5 py-3 font-medium">Bergabung</th>
+                                    <th className="px-5 py-3 text-right font-medium">Aksi</th>
                                 </tr>
                             </thead>
 
@@ -359,31 +258,25 @@ export default function Index({
                                     pengguna.data.map((item) => {
                                         const config = roleConfig[item.role];
                                         const RoleIcon = config.icon;
+                                        // Admin hanya boleh mengelola akun staff.
+                                        const bolehKelola = isSuperadmin || item.role === 'staff';
 
                                         return (
-                                            <tr
-                                                key={item.id}
-                                                className="transition-colors hover:bg-muted/30"
-                                            >
+                                            <tr key={item.id} className="transition-colors hover:bg-muted/30">
                                                 <td className="px-5 py-4">
                                                     <div className="flex min-w-0 items-center gap-3">
                                                         <div className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-muted text-sm font-semibold">
-                                                            {item.name
-                                                                .charAt(0)
-                                                                .toUpperCase()}
+                                                            {item.name.charAt(0).toUpperCase()}
                                                         </div>
-
                                                         <div className="min-w-0">
                                                             <p className="truncate font-medium">
                                                                 {item.name}
-
                                                                 {item.id === auth_user_id && (
                                                                     <span className="ml-2 text-xs text-muted-foreground">
                                                                         (Anda)
                                                                     </span>
                                                                 )}
                                                             </p>
-
                                                             <p className="mt-0.5 truncate text-xs text-muted-foreground">
                                                                 {item.email}
                                                             </p>
@@ -406,28 +299,31 @@ export default function Index({
 
                                                 <td className="px-5 py-4">
                                                     <div className="flex justify-end gap-1">
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="size-9"
-                                                            title="Edit pengguna"
-                                                            onClick={() => handleEdit(item)}
-                                                        >
-                                                            <Pencil className="size-4" />
-                                                        </Button>
-
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="size-9 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                                            title="Hapus pengguna"
-                                                            disabled={item.id === auth_user_id}
-                                                            onClick={() => handleDelete(item)}
-                                                        >
-                                                            <Trash2 className="size-4" />
-                                                        </Button>
+                                                        {bolehKelola && (
+                                                            <>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="size-9"
+                                                                    title="Edit pengguna"
+                                                                    onClick={() => handleEdit(item)}
+                                                                >
+                                                                    <Pencil className="size-4" />
+                                                                </Button>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="size-9 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                                    title="Hapus pengguna"
+                                                                    disabled={item.id === auth_user_id}
+                                                                    onClick={() => handleDelete(item)}
+                                                                >
+                                                                    <Trash2 className="size-4" />
+                                                                </Button>
+                                                            </>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -435,17 +331,10 @@ export default function Index({
                                     })
                                 ) : (
                                     <tr>
-                                        <td
-                                            colSpan={4}
-                                            className="px-5 py-16 text-center"
-                                        >
+                                        <td colSpan={4} className="px-5 py-16 text-center">
                                             <div className="flex flex-col items-center">
                                                 <Users className="mb-3 size-10 text-muted-foreground/40" />
-
-                                                <p className="font-medium">
-                                                    Pengguna tidak ditemukan
-                                                </p>
-
+                                                <p className="font-medium">Pengguna tidak ditemukan</p>
                                                 <p className="mt-1 text-sm text-muted-foreground">
                                                     Belum ada data yang sesuai dengan pencarian.
                                                 </p>
@@ -462,27 +351,22 @@ export default function Index({
                         <div className="flex min-w-0 flex-col items-center justify-between gap-4 border-t px-5 py-4 sm:flex-row">
                             <p className="text-center text-xs text-muted-foreground sm:text-left">
                                 Menampilkan{' '}
-                                <span className="font-medium text-foreground">
-                                    {pengguna.from}
-                                </span>
+                                <span className="font-medium text-foreground">{pengguna.from}</span>
                                 {' - '}
-                                <span className="font-medium text-foreground">
-                                    {pengguna.to}
-                                </span>
+                                <span className="font-medium text-foreground">{pengguna.to}</span>
                                 {' dari '}
-                                <span className="font-medium text-foreground">
-                                    {pengguna.total}
-                                </span>
+                                <span className="font-medium text-foreground">{pengguna.total}</span>
                                 {' pengguna'}
                             </p>
 
                             <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
                                 {pengguna.links.map((link, index) => {
                                     const isPrevious = index === 0;
-                                    const isNext =
-                                        index === pengguna.links.length - 1;
+                                    const isNext = index === pengguna.links.length - 1;
 
                                     if (isPrevious || isNext) {
+                                        const Arrow = isPrevious ? ChevronLeft : ChevronRight;
+
                                         return (
                                             <Button
                                                 key={index}
@@ -493,23 +377,11 @@ export default function Index({
                                                 asChild={!!link.url}
                                             >
                                                 {link.url ? (
-                                                    <Link
-                                                        href={link.url}
-                                                        preserveScroll
-                                                        preserveState
-                                                    >
-                                                        {isPrevious ? (
-                                                            <ChevronLeft className="size-4" />
-                                                        ) : (
-                                                            <ChevronRight className="size-4" />
-                                                        )}
+                                                    <Link href={link.url} preserveScroll preserveState>
+                                                        <Arrow className="size-4" />
                                                     </Link>
                                                 ) : (
-                                                    isPrevious ? (
-                                                        <ChevronLeft className="size-4" />
-                                                    ) : (
-                                                        <ChevronRight className="size-4" />
-                                                    )
+                                                    <Arrow className="size-4" />
                                                 )}
                                             </Button>
                                         );
@@ -529,16 +401,10 @@ export default function Index({
                                                     href={link.url}
                                                     preserveScroll
                                                     preserveState
-                                                    dangerouslySetInnerHTML={{
-                                                        __html: link.label,
-                                                    }}
+                                                    dangerouslySetInnerHTML={{ __html: link.label }}
                                                 />
                                             ) : (
-                                                <span
-                                                    dangerouslySetInnerHTML={{
-                                                        __html: link.label,
-                                                    }}
-                                                />
+                                                <span dangerouslySetInnerHTML={{ __html: link.label }} />
                                             )}
                                         </Button>
                                     );
@@ -550,11 +416,7 @@ export default function Index({
             </div>
 
             {/* Modal Form */}
-            <FormPengguna
-                open={formOpen}
-                onOpenChange={setFormOpen}
-                pengguna={selectedUser}
-            />
+            <FormPengguna open={formOpen} onOpenChange={setFormOpen} pengguna={selectedUser} />
 
             {/* Modal Delete */}
             <ModalDelete

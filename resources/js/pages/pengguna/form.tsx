@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
 import { Loader2, UserPlus, Save } from 'lucide-react';
@@ -15,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useRole } from '@/hooks/use-role';
 
 type Role = 'superadmin' | 'admin' | 'staff';
 
@@ -39,12 +39,9 @@ interface FormData {
     role: Role;
 }
 
-export default function FormPengguna({
-    open,
-    onOpenChange,
-    pengguna,
-}: Props) {
+export default function FormPengguna({ open, onOpenChange, pengguna }: Props) {
     const isEdit = Boolean(pengguna);
+    const { isSuperadmin } = useRole();
 
     const form = useForm<FormData>({
         name: '',
@@ -79,24 +76,19 @@ export default function FormPengguna({
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => {
+                onOpenChange(false);
+                form.reset();
+                form.clearErrors();
+            },
+        };
+
         if (pengguna) {
-            form.put(`/pengguna/${pengguna.id}`, {
-                preserveScroll: true,
-                onSuccess: () => {
-                    onOpenChange(false);
-                    form.reset();
-                    form.clearErrors();
-                },
-            });
+            form.put(`/pengguna/${pengguna.id}`, options);
         } else {
-            form.post('/pengguna', {
-                preserveScroll: true,
-                onSuccess: () => {
-                    onOpenChange(false);
-                    form.reset();
-                    form.clearErrors();
-                },
-            });
+            form.post('/pengguna', options);
         }
     };
 
@@ -114,12 +106,7 @@ export default function FormPengguna({
             <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-lg">
                 <DialogHeader className="shrink-0 border-b p-6 text-left">
                     <DialogTitle className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-                        {isEdit ? (
-                            <Save className="size-5" />
-                        ) : (
-                            <UserPlus className="size-5" />
-                        )}
-
+                        {isEdit ? <Save className="size-5" /> : <UserPlus className="size-5" />}
                         {isEdit ? 'Edit Pengguna' : 'Tambah Pengguna'}
                     </DialogTitle>
 
@@ -130,156 +117,96 @@ export default function FormPengguna({
                     </DialogDescription>
                 </DialogHeader>
 
-                <form
-                    onSubmit={handleSubmit}
-                    className="flex min-h-0 flex-1 flex-col"
-                >
+                <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
                     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
                         {/* Nama */}
                         <div className="space-y-2">
-                            <Label htmlFor="name">
-                                Nama Lengkap
-                            </Label>
-
+                            <Label htmlFor="name">Nama Lengkap</Label>
                             <Input
                                 id="name"
                                 placeholder="Masukkan nama lengkap"
                                 value={form.data.name}
-                                onChange={(e) =>
-                                    form.setData('name', e.target.value)
-                                }
+                                onChange={(e) => form.setData('name', e.target.value)}
                                 disabled={form.processing}
                             />
-
                             {form.errors.name && (
-                                <p className="text-xs text-destructive">
-                                    {form.errors.name}
-                                </p>
+                                <p className="text-xs text-destructive">{form.errors.name}</p>
                             )}
                         </div>
 
                         {/* Email */}
                         <div className="space-y-2">
-                            <Label htmlFor="email">
-                                Email
-                            </Label>
-
+                            <Label htmlFor="email">Email</Label>
                             <Input
                                 id="email"
                                 type="email"
                                 placeholder="nama@email.com"
                                 value={form.data.email}
-                                onChange={(e) =>
-                                    form.setData('email', e.target.value)
-                                }
+                                onChange={(e) => form.setData('email', e.target.value)}
                                 disabled={form.processing}
                             />
-
                             {form.errors.email && (
-                                <p className="text-xs text-destructive">
-                                    {form.errors.email}
-                                </p>
+                                <p className="text-xs text-destructive">{form.errors.email}</p>
                             )}
                         </div>
 
-                        {/* Role */}
-                        <div className="space-y-2">
-                            <Label htmlFor="role">
-                                Role Pengguna
-                            </Label>
-
-                            <select
-                                id="role"
-                                value={form.data.role}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'role',
-                                        e.target.value as Role,
-                                    )
-                                }
-                                disabled={form.processing}
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <option value="superadmin">
-                                    Superadmin
-                                </option>
-
-                                <option value="admin">
-                                    Admin
-                                </option>
-
-                                <option value="staff">
-                                    Staff
-                                </option>
-                            </select>
-
-                            {form.errors.role && (
-                                <p className="text-xs text-destructive">
-                                    {form.errors.role}
-                                </p>
-                            )}
-                        </div>
+                        {/* Role: hanya superadmin yang boleh mengatur */}
+                        {isSuperadmin && (
+                            <div className="space-y-2">
+                                <Label htmlFor="role">Role Pengguna</Label>
+                                <select
+                                    id="role"
+                                    value={form.data.role}
+                                    onChange={(e) => form.setData('role', e.target.value as Role)}
+                                    disabled={form.processing}
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <option value="superadmin">Superadmin</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="staff">Staff</option>
+                                </select>
+                                {form.errors.role && (
+                                    <p className="text-xs text-destructive">{form.errors.role}</p>
+                                )}
+                            </div>
+                        )}
 
                         {/* Password */}
                         <div className="space-y-2">
                             <Label htmlFor="password">
                                 Password
-
                                 {isEdit && (
-                                    <span className="ml-1 text-muted-foreground">
-                                        (Opsional)
-                                    </span>
+                                    <span className="ml-1 text-muted-foreground">(Opsional)</span>
                                 )}
                             </Label>
-
                             <Input
                                 id="password"
                                 type="password"
-                                placeholder={
-                                    isEdit
-                                        ? 'Kosongkan jika tidak diubah'
-                                        : 'Minimal 8 karakter'
-                                }
+                                placeholder={isEdit ? 'Kosongkan jika tidak diubah' : 'Minimal 8 karakter'}
                                 value={form.data.password}
-                                onChange={(e) =>
-                                    form.setData('password', e.target.value)
-                                }
+                                onChange={(e) => form.setData('password', e.target.value)}
                                 disabled={form.processing}
                                 autoComplete="new-password"
                             />
-
                             {form.errors.password && (
-                                <p className="text-xs text-destructive">
-                                    {form.errors.password}
-                                </p>
+                                <p className="text-xs text-destructive">{form.errors.password}</p>
                             )}
                         </div>
 
                         {/* Konfirmasi Password */}
                         <div className="space-y-2">
-                            <Label htmlFor="password_confirmation">
-                                Konfirmasi Password
-                            </Label>
-
+                            <Label htmlFor="password_confirmation">Konfirmasi Password</Label>
                             <Input
                                 id="password_confirmation"
                                 type="password"
                                 placeholder="Ulangi password"
                                 value={form.data.password_confirmation}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'password_confirmation',
-                                        e.target.value,
-                                    )
-                                }
+                                onChange={(e) => form.setData('password_confirmation', e.target.value)}
                                 disabled={form.processing}
                                 autoComplete="new-password"
                             />
-
                             {form.errors.password_confirmation && (
-                                <p className="text-xs text-destructive">
-                                    {form.errors.password_confirmation}
-                                </p>
+                                <p className="text-xs text-destructive">{form.errors.password_confirmation}</p>
                             )}
                         </div>
                     </div>
@@ -295,11 +222,7 @@ export default function FormPengguna({
                             Batal
                         </Button>
 
-                        <Button
-                            type="submit"
-                            className="h-10 rounded-lg"
-                            disabled={form.processing}
-                        >
+                        <Button type="submit" className="h-10 rounded-lg" disabled={form.processing}>
                             {form.processing ? (
                                 <>
                                     <Loader2 className="mr-2 size-4 animate-spin" />
@@ -308,9 +231,7 @@ export default function FormPengguna({
                             ) : (
                                 <>
                                     <Save className="mr-2 size-4" />
-                                    {isEdit
-                                        ? 'Simpan Perubahan'
-                                        : 'Tambah Pengguna'}
+                                    {isEdit ? 'Simpan Perubahan' : 'Tambah Pengguna'}
                                 </>
                             )}
                         </Button>
