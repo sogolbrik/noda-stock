@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Laporan\LaporanPersediaanController;
 use App\Http\Controllers\Master\KategoriController;
+use App\Http\Controllers\Master\PenggunaController;
 use App\Http\Controllers\Master\ProdukController;
 use App\Http\Controllers\Master\SupplierController;
 use App\Http\Controllers\Transaksi\PembatalanController;
@@ -21,6 +22,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('produk', ProdukController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::patch('produk/{produk}/toggle-status', [ProdukController::class, 'toggleStatus'])->name('produk.toggle-status');
     Route::resource('supplier', SupplierController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('pengguna', PenggunaController::class)->only(['index', 'store', 'update', 'destroy']);
     /* Transaksi */
     Route::resource('stok-masuk', StokMasukController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('stok-masuk/{stokMasuk}/cancel', [PembatalanController::class, 'stokMasuk'])->name('stok-masuk.cancel');
